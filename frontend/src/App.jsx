@@ -9,7 +9,6 @@ const navigation = [
   { id: 'quests', label: 'Quests', icon: '✓' },
   { id: 'wallet', label: 'Wallet', icon: '◈' },
   { id: 'store', label: 'Store', icon: '◇' },
-  { id: 'achievements', label: 'Achievements', icon: '★' },
   { id: 'city', label: 'My City', icon: '▦' }
 ]
 
@@ -738,16 +737,6 @@ export default function App() {
                 </div>
               )}
             </div>
-          </section>
-        )
-
-      case 'achievements':
-        return (
-          <section className="dashboard-card placeholder-card">
-            <div className="placeholder-icon">★</div>
-            <h2>Achievements</h2>
-            <p>Track milestones and celebrate your progress.</p>
-            <p>Achievement tracking is coming next.</p>
           </section>
         )
 
