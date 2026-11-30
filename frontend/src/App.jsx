@@ -60,7 +60,15 @@ export default function App() {
   const [goalType, setGoalType] = useState('FITNESS')
   const [goalStartDate, setGoalStartDate] = useState('')
   const [goalEndDate, setGoalEndDate] = useState('')
+
   const [activePage, setActivePage] = useState('dashboard')
+  const [storeItems, setStoreItems] = useState([])
+  const [storeLoading, setStoreLoading] = useState(false)
+  const [storeError, setStoreError] = useState('')
+  const [storeSuccess, setStoreSuccess] = useState('')
+  const [purchasingItem, setPurchasingItem] = useState(null)
+  const [purchaseHistory, setPurchaseHistory] = useState([])
+  const [purchaseHistoryLoading, setPurchaseHistoryLoading] = useState(false)
   const completed = goals.filter((goal) => goal.completed).length
   const progress = goals.length
     ? Math.round((completed / goals.length) * 100)
@@ -208,6 +216,48 @@ export default function App() {
     } finally {
       setGoalsLoading(false)
     }
+  }
+
+  async function loadStoreItems(accessToken) {
+    setStoreLoading(true)
+    setStoreError('')
+
+    try{
+      const data = await apiRequest('/api/store/items', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      })
+      setStoreItems(data)
+    } catch (err){
+      setStoreError(err.message)
+    } finally {
+      setStoreLoading(false)
+    }
+  }
+
+  async function loadPurchaseHistory(accessToken) {
+    setPurchaseHistoryLoading(true)
+    
+    try{
+      const data = await apiRequest('/api/store/purchases', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      })
+      setPurchaseHistory(data)
+    } catch (err) {
+      setStoreError(err.message)
+    } finally {
+      setPurchaseHistoryLoading(false)
+    }
+  }
+
+  async function loadStore(accessToken) {
+    await Promise.all([
+      loadStoreItems(accessToken),
+      loadPurchaseHistory(accessToken)
+    ])
   }
 
   async function createGoal(event) {
