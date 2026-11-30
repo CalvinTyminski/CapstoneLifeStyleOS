@@ -4,17 +4,6 @@ import './App.css'
 
 const API_URL = 'http://127.0.0.1:8000'
 
-const [goals, setGoals] = useState([])
-const [goalsLoading, setGoalsLoading] = useState(false)
-const [goalError, setGoalError] = useState('')
-const [goalSuccess, setGoalSuccess] = useState('')
-const [creatingGoal, setCreatingGoal] = useState(false)
-
-const [goalName, setGoalName] = useState('')
-const [goalType, setGoalType] = useState('FITNESS')
-const [goalStartDate, setGoalStartDate] = useState('')
-const [goalEndDate, setGoalEndDate] = useState('')
-
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: '⌂' },
   { id: 'quests', label: 'Quests', icon: '✓' },
@@ -56,17 +45,22 @@ export default function App() {
   const [token, setToken] = useState(
     () => localStorage.getItem('access_token')
   )
-
   const [user, setUser] = useState(null)
   const [coins, setCoins] = useState(0)
   const [walletLoading, setWalletLoading] = useState(false)
   const [transactions, setTransactions] = useState([])
   const [transactionsLoading, setTransactionsLoading] = useState(false)
   const [transactionError, setTransactionError] = useState('')
-
-  const [quests, setQuests] = useState(initialQuests)
+  const [goals, setGoals] = useState([])
+  const [goalsLoading, setGoalsLoading] = useState(false)
+  const [goalError, setGoalError] = useState('')
+  const [goalSuccess, setGoalSuccess] = useState('')
+  const [creatingGoal, setCreatingGoal] = useState(false)
+  const [goalName, setGoalName] = useState('')
+  const [goalType, setGoalType] = useState('FITNESS')
+  const [goalStartDate, setGoalStartDate] = useState('')
+  const [goalEndDate, setGoalEndDate] = useState('')
   const [activePage, setActivePage] = useState('dashboard')
-
   const completed = goals.filter((goal) => goal.completed).length
   const progress = goals.length
     ? Math.round((completed / goals.length) * 100)
@@ -127,6 +121,19 @@ export default function App() {
 
     restoreSession()
   }, [])
+
+  async function refreshTransactions() {
+    try{
+      const data = await apiRequest('/api/wallet/transactions', {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+      setTransactions(data)
+    } catch (err){
+      setTransactionError(err.message)
+    }
+  }
 
   async function handleAuth(event) {
     event.preventDefault()
@@ -277,43 +284,106 @@ export default function App() {
     }
   }
 
-  function completeQuest(id) {
-    const quest = quests.find((item) => item.id === id)
-    if (!quest || quest.done) return
-
-    setQuests((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, done: true } : item
-      )
-    )
-  }
-
   function renderQuests() {
     return (
-      <div className="quest-list">
-        {quests.map((quest) => (
-          <div className="quest" key={quest.id}>
-            <div className={`quest-check ${quest.done ? 'completed-check' : ''}`}>
-              {quest.done ? '✓' : '○'}
-            </div>
+      <div>
+        <form className="goal-form" onSubmit={createGoal}>
+          <h3>Create a new goal</h3>
 
-            <div className="quest-info">
-              <strong>{quest.title}</strong>
-              <p>Reward: {quest.reward} coins</p>
-            </div>
+          <label htmlFor="goalName">Goal name</label>
+          <input
+            id="goalName"
+            type="text"
+            placeholder="e.g. Exercise for 30 minutes"
+            value={goalName}
+            onChange={(e) => setGoalName(e.target.value)}
+            maxLength={100}
+            required
+          />
 
-            <button
-              className="quest-button"
-              disabled={quest.done}
-              onClick={() => completeQuest(quest.id)}
-            >
-              {quest.done ? 'Completed' : 'Complete'}
-            </button>
+          <label htmlFor="goalType">Category</label>
+          <select
+            id="goalType"
+            value={goalType}
+            onChange={(e) => setGoalType(e.target.value)}
+          >
+            <option value="FITNESS">Fitness - 50 coins</option>
+            <option value="NUTRITION">Nutrition - 30 coins</option>
+            <option value="HABIT">Habit - 20 coins</option>
+          </select>
+
+          <label htmlFor="goalStartDate">Start date (optional)</label>
+          <input
+            id="goalStartDate"
+            type="date"
+            value={goalStartDate}
+            onChange={(e) => setGoalStartDate(e.target.value)}
+          />
+
+          <label htmlFor="goalEndDate">End date (optional)</label>
+          <input
+            id="goalEndDate"
+            type="date"
+            min={goalStartDate || undefined}
+            value={goalEndDate}
+            onChange={(e) => setGoalEndDate(e.target.value)}
+          />
+
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={creatingGoal}
+          >
+            {creatingGoal ? 'Creating...' : 'Create Goal'}
+          </button>
+        </form>
+
+        {goalError && <p role="alert">{goalError}</p>}
+        {goalSuccess && <p>{goalSuccess}</p>}
+
+        <h3>Your Goals</h3>
+
+        {goalsLoading ? (
+          <p>Loading goals...</p>
+        ) : goals.length === 0 ? (
+          <p>You haven't created any goals yet.</p>
+        ) : (
+          <div className="quest-list">
+            {goals.map((goal) => (
+              <div className="quest" key={goal.id}>
+                <div
+                  className={`quest-check ${
+                    goal.completed ? 'completed-check' : ''
+                  }`}
+                >
+                  {goal.completed ? '✓' : '○'}
+                </div>
+
+                <div className="quest-info">
+                  <strong>{goal.name}</strong>
+                  <p>
+                    {goal.type} · {Number(goal.reward_amount)} coins
+                  </p>
+                  <p>
+                    {goal.start_date}
+                    {goal.end_date ? ` to ${goal.end_date}` : ''}
+                  </p>
+                </div>
+
+                <button
+                  className="quest-button"
+                  disabled={goal.completed}
+                  onClick={() => completeGoal(goal.id)}
+                >
+                  {goal.completed ? 'Completed' : 'Complete'}
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
     )
-  }
+  }  
 
   function renderPage() {
     switch (activePage) {
@@ -333,12 +403,12 @@ export default function App() {
               </div>
 
               <div className="stat-card">
-                <p>Demo quests completed</p>
-                <h2>{completed}/{quests.length}</h2>
+                <p>Goals completed</p>
+                <h2>{completed}/{goals.length}</h2>
               </div>
 
               <div className="stat-card">
-                <p>Demo daily progress</p>
+                <p>Daily progress</p>
                 <h2>{progress}%</h2>
               </div>
             </section>
@@ -393,9 +463,7 @@ export default function App() {
                   <h2>Daily quests</h2>
                   <p>Complete tasks and track your progress</p>
                 </div>
-                <span className="today-tag">DEMO</span>
               </div>
-
               {renderQuests()}
             </section>
 
@@ -411,7 +479,7 @@ export default function App() {
               </div>
 
               <p className="progress-caption">
-                {completed} of {quests.length} demo quests completed
+                {completed} of {goals.length} Quests completed
               </p>
             </section>
           </>
@@ -435,7 +503,7 @@ export default function App() {
             </div>
 
             <p className="progress-caption">
-              {completed} of {quests.length} quests completed
+              {completed} of {goals.length} quests completed
             </p>
           </section>
         )
