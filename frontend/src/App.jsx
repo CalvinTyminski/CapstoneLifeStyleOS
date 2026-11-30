@@ -4,12 +4,16 @@ import './App.css'
 
 const API_URL = 'http://127.0.0.1:8000'
 
-const initialQuests = [
-  { id: 1, title: 'Workout for 30 minutes', reward: 50, done: false },
-  { id: 2, title: 'Eat 100 grams of protein', reward: 30, done: false },
-  { id: 3, title: 'Read for 20 minutes', reward: 30, done: false },
-  { id: 4, title: 'Walk 8000 steps today', reward: 50, done: false }
-]
+const [goals, setGoals] = useState([])
+const [goalsLoading, setGoalsLoading] = useState(false)
+const [goalError, setGoalError] = useState('')
+const [goalSuccess, setGoalSuccess] = useState('')
+const [creatingGoal, setCreatingGoal] = useState(false)
+
+const [goalName, setGoalName] = useState('')
+const [goalType, setGoalType] = useState('FITNESS')
+const [goalStartDate, setGoalStartDate] = useState('')
+const [goalEndDate, setGoalEndDate] = useState('')
 
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: '⌂' },
@@ -63,8 +67,10 @@ export default function App() {
   const [quests, setQuests] = useState(initialQuests)
   const [activePage, setActivePage] = useState('dashboard')
 
-  const completed = quests.filter((quest) => quest.done).length
-  const progress = Math.round((completed / quests.length) * 100)
+  const completed = goals.filter((goal) => goal.completed).length
+  const progress = goals.length
+    ? Math.round((completed / goals.length) * 100)
+    : 0
 
   async function loadUserData(accessToken) {
     const headers = {
@@ -94,9 +100,9 @@ export default function App() {
       setWalletLoading(false)
       setTransactionsLoading(false)
     }
+    await loadGoals(accessToken)
   }
 
-  // Restore the user's session when the page is refreshed.
   useEffect(() => {
     async function restoreSession() {
       const savedToken = localStorage.getItem('access_token')
@@ -140,7 +146,6 @@ export default function App() {
         })
       }
 
-      // Log in after registration, or directly when signing in.
       const loginData = await apiRequest('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password })
@@ -179,7 +184,99 @@ export default function App() {
     setActivePage('dashboard')
   }
 
-  // Quest completion is still demo-only until a backend quest endpoint exists.
+  async function loadGoals(accessToken) {
+    setGoalsLoading(true)
+    setGoalError('')
+
+    try {
+      const data = await apiRequest('/api/goals', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      })
+
+      setGoals(data)
+    } catch (err) {
+      setGoalError(err.message)
+    } finally {
+      setGoalsLoading(false)
+    }
+  }
+
+  async function createGoal(event) {
+    event.preventDefault()
+
+    setGoalError('')
+    setGoalSuccess('')
+    setCreatingGoal(true)
+
+    const data = {
+      name: goalName.trim(),
+      type: goalType
+    }
+
+    if (goalStartDate) {
+      data.start_date = goalStartDate
+    }
+
+    if (goalEndDate) {
+      data.end_date = goalEndDate
+    }
+
+    try {
+      await apiRequest('/api/goals', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(data)
+      })
+
+      await loadGoals(token)
+
+      setGoalName('')
+      setGoalStartDate('')
+      setGoalEndDate('')
+      setGoalSuccess('Goal created successfully!')
+    } catch (err) {
+      setGoalError(err.message)
+    } finally {
+      setCreatingGoal(false)
+    }
+  }
+
+  async function completeGoal(goalId) {
+    setGoalError('')
+    setGoalSuccess('')
+
+    try {
+      const result = await apiRequest(
+        `/api/goals/${goalId}/complete`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      )
+
+      setCoins(Number(result.balance))
+
+      await Promise.all([
+        loadGoals(token),
+        refreshTransactions()
+      ])
+
+      setGoalSuccess(
+        result.already_completed
+          ? 'This goal was already completed.'
+          : `Goal completed! You earned ${result.reward_amount} coins.`
+      )
+    } catch (err) {
+      setGoalError(err.message)
+    }
+  }
+
   function completeQuest(id) {
     const quest = quests.find((item) => item.id === id)
     if (!quest || quest.done) return
