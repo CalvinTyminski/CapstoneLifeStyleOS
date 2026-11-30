@@ -8,6 +8,7 @@ const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: '⌂' },
   { id: 'quests', label: 'Quests', icon: '✓' },
   { id: 'wallet', label: 'Wallet', icon: '◈' },
+  { id: 'store', label: 'Store', icon: '◇' },
   { id: 'achievements', label: 'Achievements', icon: '★' },
   { id: 'city', label: 'My City', icon: '▦' }
 ]
@@ -102,7 +103,10 @@ export default function App() {
       setWalletLoading(false)
       setTransactionsLoading(false)
     }
-    await loadGoals(accessToken)
+    await Promise.all([
+      loadGoals(accessToken),
+      loadStore(accessToken)
+    ])
   }
 
   useEffect(() => {
@@ -258,6 +262,41 @@ export default function App() {
       loadStoreItems(accessToken),
       loadPurchaseHistory(accessToken)
     ])
+  }
+
+  async function purchaseItem(itemId) {
+    setStoreError('')
+    setStoreSuccess('')
+    setPurchasingItem(itemId)
+
+    try{
+      const result = await apiRequest('/api/store/purchases', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Idempotency-Key': crypto.randomUUID()
+        },
+        body: JSON.stringify({
+          item_id: itemId
+        })
+      })
+      setCoins(Number(result.balance))
+
+      await Promise.all([
+        loadPurchaseHistory(token),
+        refreshTransactions()
+      ])
+
+      setStoreSuccess(
+        result.already_completed
+        ? 'This purchurchse was already completed'
+        : 'Purchase successful! Enjoy your new item!'
+      )
+    } catch (err) {
+      setStoreError(err.message)
+    } finally {
+      setPurchasingItem(null)
+    }
   }
 
   async function createGoal(event) {
@@ -596,6 +635,103 @@ export default function App() {
 
                       <strong>
                         {Number(transaction.amount).toFixed(2)} coins
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )
+
+      case 'store':
+        return (
+          <section className="dashboard-card">
+            <div className="section-title">
+              <div>
+                <h2>Rewards Store</h2>
+                <p>Spend your hard-earned coins on rewards.</p>
+              </div>
+            </div>
+
+            <div className="store-balance">
+              <h3>◈ {coins} coins</h3>
+            </div>
+
+            {storeError && (
+              <p role="alert">{storeError}</p>
+            )}
+
+            {storeSuccess && (
+              <p>{storeSuccess}</p>
+            )}
+
+            <h3>Available Items</h3>
+
+            {storeLoading ? (
+              <p>Loading store items...</p>
+            ) : storeItems.length === 0 ? (
+              <p>No items are currently available.</p>
+            ) : (
+              <div className="store-grid">
+                {storeItems.map((item) => (
+                  <div className="store-item" key={item.id}>
+                    <div className="placeholder-icon">◇</div>
+
+                    <h3>{item.name}</h3>
+
+                    <p>{item.description}</p>
+
+                    <p className="store-category">
+                      {item.category}
+                    </p>
+
+                    <h3>◈ {Number(item.price)} coins</h3>
+
+                    <button
+                      className="primary-button"
+                      disabled={
+                        purchasingItem !== null ||
+                        coins < Number(item.price)
+                      }
+                      onClick={() => purchaseItem(item.id)}
+                    >
+                      {purchasingItem === item.id
+                        ? 'Purchasing...'
+                        : coins < Number(item.price)
+                          ? 'Not enough coins'
+                          : 'Purchase'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="transaction-section">
+              <h2>Your Purchase History</h2>
+
+              {purchaseHistoryLoading ? (
+                <p>Loading purchase history...</p>
+              ) : purchaseHistory.length === 0 ? (
+                <p>You haven't purchased anything yet.</p>
+              ) : (
+                <div className="transaction-list">
+                  {purchaseHistory.map((purchase) => (
+                    <div
+                      className="transaction-item"
+                      key={purchase.purchase_id}
+                    >
+                      <div>
+                        <strong>{purchase.item_name}</strong>
+                        <p>
+                          {new Date(
+                            purchase.purchased_at
+                          ).toLocaleString()}
+                        </p>
+                      </div>
+
+                      <strong>
+                        -{Number(purchase.amount_paid).toFixed(2)} coins
                       </strong>
                     </div>
                   ))}
