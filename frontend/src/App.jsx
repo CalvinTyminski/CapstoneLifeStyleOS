@@ -69,6 +69,14 @@ export default function App() {
   const [purchasingItem, setPurchasingItem] = useState(null)
   const [purchaseHistory, setPurchaseHistory] = useState([])
   const [purchaseHistoryLoading, setPurchaseHistoryLoading] = useState(false)
+
+  const [cityBuildings, setCityBuildings] = useState([])
+  const [ownedCityBuildings, setOwnedCityBuildings] = useState([])
+  const [cityLoading, setCityLoading] = useState(false)
+  const [cityError, setCityError] = useState('')
+  const [citySuccess, setCitySuccess] = useState('')
+  const [purchasingBuilding, setPurchasingBuilding] = useState(null)
+
   const completed = goals.filter((goal) => goal.completed).length
   const progress = goals.length
     ? Math.round((completed / goals.length) * 100)
@@ -104,7 +112,8 @@ export default function App() {
     }
     await Promise.all([
       loadGoals(accessToken),
-      loadStore(accessToken)
+      loadStore(accessToken),
+      loadCity(accessToken)
     ])
   }
 
@@ -261,6 +270,63 @@ export default function App() {
       loadStoreItems(accessToken),
       loadPurchaseHistory(accessToken)
     ])
+  }
+
+  async function loadCity(access_token) {
+    setCityLoading(true)
+    setCityError('')
+
+    try{
+      const headers = {
+        Authorization: `Bearer ${accessToken}`
+      }
+      const [buildings, ownedBuildings] = await Promise.all([
+        apiRequest('/api/city/buildings', {headers}),
+        apiRequest('/api/city/my-buildings', {headers})
+      ])
+      setCityBuildings(buildings)
+      setOwnedCityBuildings(ownedBuildings)
+    } catch (err) {
+      setCityError (err.message)
+    } finally {
+      setCityLoading(false)
+    }
+  }
+
+  async function purchaseBuilding(buildingId) {
+    setCityError('')
+    setCitySuccess('')
+    setPurchasingBuilding(buildingId)
+
+    try {
+      const result = await apiRequest('/api/city/purchases', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Idempotency-Key': crypto.randomUUID()
+        },
+        body: JSON.stringify({
+          building_id: buildingId
+        })
+      })
+
+      setCoins(Number(result.balance))
+
+      await Promise.all([
+        loadCity(token),
+        refreshTransactions()
+      ])
+
+      setCitySuccess(
+        result.already_processed
+          ? 'This building was already purchased.'
+          : 'Building purchased! Your city has grown!'
+      )
+    } catch (err) {
+      setCityError(err.message)
+    } finally {
+      setPurchasingBuilding(null)
+    }
   }
 
   async function purchaseItem(itemId) {
