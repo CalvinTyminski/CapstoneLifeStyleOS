@@ -1,6 +1,32 @@
 
 import { useEffect, useState } from 'react'
+import '@fontsource/press-start-2p'
+import building1 from './assets/city/Building1.png';
+import building2 from './assets/city/Building2.png';
+import building3 from './assets/city/Building3.png';
+import building4 from './assets/city/Building4.png';
+import building5 from './assets/city/Building5.png';
+import building6 from './assets/city/Building6.png';
+import building7 from './assets/city/Building7.png';
+import tree1 from './assets/city/Tree1.png';
+import tree2 from './assets/city/Tree2.png';
+import tree3 from './assets/city/Tree3.png';
+import grassTile1 from './assets/city/tiles/tile_0028.png';
+import verticalRoad from './assets/city/tiles/tile_0042.png';
+import horizontalRoad from './assets/city/tiles/tile_0066.png';
+
+import roadTopLeft from './assets/city/tiles/tile_0011.png';
+import roadTopRight from './assets/city/tiles/tile_0012.png';
+import roadBottomLeft from './assets/city/tiles/tile_0038.png';
+import roadBottomRight from './assets/city/tiles/tile_0039.png';
+import pathTile from './assets/city/tiles/tile_0468.png';
 import './App.css'
+
+const cityTreeAssets = [
+  tree1,
+  tree2,
+  tree3,
+];
 
 const API_URL = 'http://127.0.0.1:8000'
 
@@ -29,6 +55,14 @@ async function apiRequest(endpoint, options = {}) {
 
   return data
 }
+
+const cityBuildingAssets = {
+  1: building7, // Starter House
+  2: null,      // Community Park - add park sprite later
+  3: building6, // City Gym
+  4: building2, // Coffee Shop
+  5: building5, // Public Library
+};
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false)
@@ -272,7 +306,7 @@ export default function App() {
     ])
   }
 
-  async function loadCity(access_token) {
+  async function loadCity(accessToken) {
     setCityLoading(true)
     setCityError('')
 
@@ -539,37 +573,263 @@ export default function App() {
     )
   }  
 
+  function renderCity() {
+    const ownedBuildingIds = new Set(
+      ownedCityBuildings.map((building) => building.building_id)
+    )
+
+    return (
+      <section className="city-page">
+        <div className="city-heading">
+          <div>
+            <h2>My City</h2>
+            <p>Build your world, one achievement at a time.</p>
+          </div>
+
+          <div className="city-coins">
+            ◈ {coins} coins
+          </div>
+        </div>
+
+        {cityError && <p className="city-error" role="alert">{cityError}</p>}
+        {citySuccess && <p className="city-success">{citySuccess}</p>}
+
+        {cityLoading ? (
+          <p>Loading your city...</p>
+        ) : (
+          <>
+            <div className="city-map">
+              <div className="city-ground">
+              {Array.from({ length: 12 }, (_, index) => (
+                <div
+                  key={index}
+                  className="city-ground-tile"
+                  style={{ backgroundImage: `url(${grassTile1})` }}
+                />
+              ))}
+            </div>
+            <div className="city-decoration-layer">
+              {cityTreeAssets.map((tree, index) => (
+                <img
+                  key={index}
+                  src={tree}
+                  alt="City tree"
+                  className={`city-map-tree city-map-tree-${index + 1}`}
+                />
+              ))}
+            </div>
+            <div className="city-road-border">
+              <div className="city-road-top"></div>
+              <div className="city-road-bottom"></div>
+              <div className="city-road-left"></div>
+              <div className="city-road-right"></div>
+              <img src={roadTopLeft} className="city-road-corner top-left" alt="" />
+              <img src={roadTopRight} className="city-road-corner top-right" alt="" />
+              <img src={roadBottomLeft} className="city-road-corner bottom-left" alt="" />
+              <img src={roadBottomRight} className="city-road-corner bottom-right" alt="" />
+            </div>
+              <div className="city-grid">
+                {Array.from({ length: 6 }, (_, index) => {
+                  const building = cityBuildings[index]
+                  const owned = building
+                    ? ownedBuildingIds.has(building.id)
+                    : false
+                  const ownership = owned
+                    ? ownedCityBuildings.find(
+                        (item) => item.building_id === building.id
+                      )
+                    : null
+
+                  return (
+                    <div className="city-plot" key={index}>
+                      {building && owned ? (
+                        <div className="city-building owned-building">
+                          {cityBuildingAssets[building.id] ? (
+                            <img
+                              src={cityBuildingAssets[building.id]}
+                              alt={building.name}
+                              className="city-building-sprite"
+                            />
+                          ) : (
+                            <span className="building-emoji">
+                              {building.emoji}
+                            </span>
+                          )}
+
+                          <strong>{building.name}</strong>
+                          <span className="building-status">✓ OWNED</span>
+                        </div>
+                      ) : (
+                        <div className="empty-plot">
+                          <span className="plot-icon"></span>
+                          <strong>Empty Plot</strong>
+                          <span>Waiting for a building</span>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="city-map-footer">
+                <span>🌲 Green spaces</span>
+                <span>🛣️ City roads</span>
+                <span>🏠 Buildings</span>
+              </div>
+            </div>
+
+            <div className="city-stats">
+              <div>
+                <span>🏢</span>
+                <strong>{ownedCityBuildings.length}</strong>
+                <p>Buildings owned</p>
+              </div>
+
+              <div>
+                <span>🏗️</span>
+                <strong>{Math.max(0, cityBuildings.length - ownedBuildingIds.size)}</strong>
+                <p>Buildings available</p>
+              </div>
+
+              <div>
+                <span>💰</span>
+                <strong>{coins}</strong>
+                <p>Coins remaining</p>
+              </div>
+            </div>
+
+            <section className="city-store">
+              <div className="section-title">
+                <div>
+                  <h2>🏗️ City Store</h2>
+                  <p>Purchase new buildings to expand your neighborhood.</p>
+                </div>
+              </div>
+
+              <div className="city-store-grid">
+                {cityBuildings.map((building) => {
+                  const isOwned = ownedBuildingIds.has(building.id)
+
+                  return (
+                    <div className="city-store-item" key={building.id}>
+                      {cityBuildingAssets[building.id] ? (
+                        <img
+                          src={cityBuildingAssets[building.id]}
+                          alt={building.name}
+                          className="city-store-sprite"
+                        />
+                      ) : (
+                        <span className="city-store-emoji">{building.emoji}</span>
+                      )}
+
+                      <h3>{building.name}</h3>
+                      <p>{building.description}</p>
+
+                      <strong>
+                        ◈ {Number(building.price)} coins
+                      </strong>
+
+                      <button
+                        className="primary-button"
+                        disabled={
+                          isOwned ||
+                          purchasingBuilding !== null ||
+                          coins < Number(building.price)
+                        }
+                        onClick={() => purchaseBuilding(building.id)}
+                      >
+                        {isOwned
+                          ? 'Already Owned'
+                          : purchasingBuilding === building.id
+                            ? 'Building...'
+                            : coins < Number(building.price)
+                              ? 'Not Enough Coins'
+                              : 'Purchase Building'}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section className="city-owned">
+              <h2>My Buildings</h2>
+
+              {ownedCityBuildings.length === 0 ? (
+                <p>You haven't purchased any buildings yet.</p>
+              ) : (
+                ownedCityBuildings.map((building) => (
+                  <div className="owned-building-row" key={building.purchase_id}>
+                    {cityBuildingAssets[building.building_id] ? (
+                      <img
+                        src={cityBuildingAssets[building.building_id]}
+                        alt={building.name}
+                        className="city-owned-sprite"
+                      />
+                    ) : (
+                      <span>{building.emoji}</span>
+                    )}
+                    <div>
+                      <strong>{building.name}</strong>
+                      <p>
+                        Purchased for {Number(building.amount_paid)} coins
+                      </p>
+                    </div>
+                    <span className="building-status">OWNED</span>
+                  </div>
+                ))
+              )}
+            </section>
+          </>
+        )}
+      </section>
+    )
+  }
+
   function renderPage() {
     switch (activePage) {
+      
       case 'dashboard':
         return (
           <>
-            <section className="dashboard-card">
-              <h2>Welcome back, {user?.username || 'User'}!</h2>
-              <p>Here's an overview of your Lifestyle OS account.</p>
-              <p>{user?.email}</p>
+            <section className="dashboard-card dashboard-welcome">
+              <span className="pixel-eyebrow">PLAYER PROFILE</span>
+              <h2>
+                Welcome back,
+                <br />
+                {user?.username || 'Player'}!
+              </h2>
+              <p>Ready to level up your life today?</p>
+              <p className="dashboard-email">{user?.email}</p>
             </section>
 
-            <section className="stats">
+            <section className="stats dashboard-stats">
               <div className="stat-card">
+                <span className="stat-icon">◈</span>
                 <p>Your wallet balance</p>
-                <h2>◈ {walletLoading ? '...' : coins}</h2>
+                <h2>{walletLoading ? '...' : coins}</h2>
+                <span className="stat-caption">COINS AVAILABLE</span>
               </div>
 
               <div className="stat-card">
+                <span className="stat-icon">✓</span>
                 <p>Goals completed</p>
                 <h2>{completed}/{goals.length}</h2>
+                <span className="stat-caption">QUESTS FINISHED</span>
               </div>
 
               <div className="stat-card">
+                <span className="stat-icon">★</span>
                 <p>Daily progress</p>
                 <h2>{progress}%</h2>
+                <span className="stat-caption">YOUR PROGRESS</span>
               </div>
             </section>
 
-            <section className="dashboard-card">
+            <section className="dashboard-card dashboard-transactions">
               <div className="section-title">
                 <div>
+                  <span className="pixel-eyebrow">ACCOUNT ACTIVITY</span>
                   <h2>Recent Transactions</h2>
                   <p>Your latest wallet activity</p>
                 </div>
@@ -588,14 +848,19 @@ export default function App() {
                       className="transaction-item"
                       key={transaction.transaction_id}
                     >
-                      <div>
+                      <div className="transaction-details">
                         <strong>{transaction.event_type}</strong>
                         <p>
                           {new Date(transaction.created_at).toLocaleString()}
                         </p>
                       </div>
 
-                      <strong>
+                      <strong className={
+                        Number(transaction.amount) >= 0
+                          ? 'transaction-positive'
+                          : 'transaction-negative'
+                      }>
+                        {Number(transaction.amount) > 0 ? '+' : ''}
                         {Number(transaction.amount).toFixed(2)} coins
                       </strong>
                     </div>
@@ -607,23 +872,25 @@ export default function App() {
                 className="quest-button"
                 onClick={() => setActivePage('wallet')}
               >
-                View Wallet
+                View Wallet →
               </button>
             </section>
 
-            <section className="dashboard-card">
+            <section className="dashboard-card dashboard-quests">
               <div className="section-title">
                 <div>
-                  <h2>Daily quests</h2>
+                  <span className="pixel-eyebrow">DAILY OBJECTIVES</span>
+                  <h2>Daily Quests</h2>
                   <p>Complete tasks and track your progress</p>
                 </div>
               </div>
               {renderQuests()}
             </section>
 
-            <section className="dashboard-card progress-card">
-              <h2>Your journey</h2>
-              <p>Every completed quest moves you forward</p>
+            <section className="dashboard-card progress-card dashboard-journey">
+              <span className="pixel-eyebrow">PLAYER LEVEL</span>
+              <h2>Your Journey</h2>
+              <p>Every completed quest moves you forward.</p>
 
               <div className="progress-bar">
                 <div
@@ -633,7 +900,7 @@ export default function App() {
               </div>
 
               <p className="progress-caption">
-                {completed} of {goals.length} Quests completed
+                {completed} of {goals.length} quests completed
               </p>
             </section>
           </>
@@ -807,15 +1074,7 @@ export default function App() {
         )
 
       case 'city':
-        return (
-          <section className="dashboard-card placeholder-card">
-            <div className="placeholder-icon">▦</div>
-            <h2>Your City</h2>
-            <p>Build and upgrade your city using coins earned from quests.</p>
-            <p>Your city shop is coming next.</p>
-          </section>
-        )
-
+        return renderCity()
       default:
         return null
     }

@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lifestyle OS - Tile Gallery</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 25px;
+      background: #202a25;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    h1 { color: #b8e6a0; }
+
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 12px;
+    }
+
+    .tile {
+      background: #35443a;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .tile img {
+      width: 80px;
+      height: 80px;
+      image-rendering: pixelated;
+      object-fit: contain;
+      background: #60765e;
+    }
+
+    .tile p {
+      font-size: 12px;
+    }
+
+    input {
+      padding: 12px;
+      margin: 15px 0;
+      width: 250px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Lifestyle OS - City Tile Gallery</h1>
+  <p>Browse all your 16 × 16 pixel-art tiles.</p>
+
+  <input id="search" placeholder="Search tile number..." />
+
+  <div class="tiles" id="tiles"></div>
+
+  <script>
+    const container = document.getElementById("tiles");
+    const search = document.getElementById("search");
+
+    const tileCount = 486;
+
+    function renderTiles(filter = "") {
+      container.innerHTML = "";
+
+      for (let i = 0; i < tileCount; i++) {
+        const number = String(i).padStart(4, "0");
+        const filename = `tile_${number}.png`;
+
+        if (!filename.includes(filter)) continue;
+
+        const card = document.createElement("div");
+        card.className = "tile";
+
+        const img = document.createElement("img");
+        img.src = `/src/assets/city/tiles/${filename}`;
+
+        const label = document.createElement("p");
+        label.textContent = filename;
+
+        card.append(img, label);
+        container.appendChild(card);
+      }
+    }
+
+    search.addEventListener("input", () => {
+      renderTiles(search.value.toLowerCase());
+    });
+
+    renderTiles();
+  </script>
+</body>
+</html>
