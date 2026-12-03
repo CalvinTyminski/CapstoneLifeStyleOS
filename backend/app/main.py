@@ -8,6 +8,7 @@ from app.api.auth import router as auth_router
 from app.api.wallet import router as wallet_router
 from app.api.store import router as store_router
 from app.api.goals import router as goals_router
+from app.api.city import router as city_router
 
 app = FastAPI(
     title="Lifestyle OS API",
@@ -29,6 +30,7 @@ app.include_router(auth_router)
 app.include_router(wallet_router)
 app.include_router(store_router)
 app.include_router(goals_router)
+app.include_router(city_router)
 
 
 @app.get("/api/health")
