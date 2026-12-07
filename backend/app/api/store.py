@@ -25,7 +25,15 @@ from app.services.store_service import (
     StoreError,
     purchase_item,
 )
-
+from fastapi import HTTPException
+from app.core.permissions import (
+    require_admin,
+    require_regular_user,
+)
+from app.schemas.store import (
+    StoreItemCreate,
+    StoreItemUpdate,
+)
 
 router = APIRouter(
     prefix="/api/store",
@@ -61,7 +69,7 @@ def create_purchase(
             max_length=64,
         ),
     ],
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_regular_user),
     db: Session = Depends(get_db),
 ):
     try:
@@ -83,7 +91,7 @@ def create_purchase(
     response_model=list[PurchaseHistoryItem],
 )
 def list_purchases(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_regular_user),
     db: Session = Depends(get_db),
 ):
     results = db.execute(
@@ -108,3 +116,71 @@ def list_purchases(
         )
         for purchase, item_name in results
     ]
+
+
+@router.post(
+    "/items",
+    response_model=StoreItemResponse,
+    status_code=201,
+)
+def create_store_item(
+    data: StoreItemCreate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    item = StoreItem(
+        name=data.name,
+        description=data.description,
+        price=data.price,
+        category=data.category,
+        is_active=True,
+    )
+
+    try:
+        db.add(item)
+        db.commit()
+        db.refresh(item)
+    except Exception:
+        db.rollback()
+        raise
+
+    return item
+
+
+@router.patch(
+    "/items/{item_id}",
+    response_model=StoreItemResponse,
+)
+def update_store_item(
+    item_id: int,
+    data: StoreItemUpdate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    item = db.get(StoreItem, item_id)
+
+    if item is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Store item not found",
+        )
+
+    updates = data.model_dump(exclude_unset=True)
+
+    for field, value in updates.items():
+        if value is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{field} cannot be null",
+            )
+
+        setattr(item, field, value)
+
+    try:
+        db.commit()
+        db.refresh(item)
+    except Exception:
+        db.rollback()
+        raise
+
+    return item

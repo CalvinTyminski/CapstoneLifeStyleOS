@@ -4,6 +4,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -31,36 +32,42 @@ class Goal(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"),
-        nullable=False,
-        index=True,
-    )
-
     name: Mapped[str] = mapped_column(
-        String(100), nullable=False
+        String(100),
+        nullable=False,
     )
 
     type: Mapped[str] = mapped_column(
-        String(50), nullable=False
+        String(50),
+        nullable=False,
     )
 
     start_date: Mapped[date] = mapped_column(
-        Date, nullable=False
+        Date,
+        nullable=False,
     )
 
     end_date: Mapped[date | None] = mapped_column(
-        Date, nullable=True
+        Date,
+        nullable=True,
     )
 
     reward_amount: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
     )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        server_default=func.now(),
         nullable=False,
+        server_default=func.now(),
     )
 
 
@@ -70,7 +77,8 @@ class GoalCompletion(Base):
     __table_args__ = (
         UniqueConstraint(
             "goal_id",
-            name="uq_goal_completion_once",
+            "user_id",
+            name="uq_goal_completion_per_user",
         ),
     )
 
@@ -94,6 +102,6 @@ class GoalCompletion(Base):
 
     completed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        server_default=func.now(),
         nullable=False,
+        server_default=func.now(),
     )
