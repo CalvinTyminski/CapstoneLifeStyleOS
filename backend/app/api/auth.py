@@ -52,6 +52,7 @@ def register(
                 username=data.username,
                 email=data.email.strip().lower(),
                 password_hash=hash_password(data.password),
+                role="USER",
             )
             db.add(user)
             db.flush()
@@ -64,6 +65,7 @@ def register(
                 id=user.id,
                 username=user.username,
                 email=user.email,
+                role=user.role,
             )
 
     except IntegrityError:

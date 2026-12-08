@@ -1,15 +1,20 @@
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.api.auth import get_current_user
+from app.core.permissions import (
+    require_admin,
+    require_regular_user,
+)
 from app.db.session import get_db
 from app.models.user import User
 from app.models.goal import Goal, GoalCompletion
 from app.schemas.goals import (
     GoalCreate,
     GoalResponse,
+    GoalStatusUpdate,
     GoalCompletionResponse,
 )
 from app.services.goal_service import (
@@ -25,6 +30,19 @@ router = APIRouter(
 )
 
 
+def goal_response(goal, completed=False):
+    return GoalResponse(
+        id=goal.id,
+        name=goal.name,
+        type=goal.type,
+        start_date=goal.start_date,
+        end_date=goal.end_date,
+        reward_amount=goal.reward_amount,
+        is_active=goal.is_active,
+        completed=completed,
+    )
+
+
 @router.post(
     "",
     response_model=GoalResponse,
@@ -32,7 +50,7 @@ router = APIRouter(
 )
 def create_goal(
     data: GoalCreate,
-    current_user: User = Depends(get_current_user),
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     try:
@@ -41,12 +59,12 @@ def create_goal(
         raise HTTPException(422, str(exc))
 
     goal = Goal(
-        user_id=current_user.id,
         name=data.name,
         type=data.type.upper(),
         start_date=data.start_date,
         end_date=data.end_date,
         reward_amount=reward,
+        is_active=True,
     )
 
     try:
@@ -57,15 +75,7 @@ def create_goal(
         db.rollback()
         raise
 
-    return GoalResponse(
-        id=goal.id,
-        name=goal.name,
-        type=goal.type,
-        start_date=goal.start_date,
-        end_date=goal.end_date,
-        reward_amount=goal.reward_amount,
-        completed=False,
-    )
+    return goal_response(goal)
 
 
 @router.get(
@@ -76,28 +86,57 @@ def list_goals(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    rows = db.execute(
+    query = (
         select(Goal, GoalCompletion.id)
         .outerjoin(
             GoalCompletion,
-            GoalCompletion.goal_id == Goal.id,
+            and_(
+                GoalCompletion.goal_id == Goal.id,
+                GoalCompletion.user_id == current_user.id,
+            ),
         )
-        .where(Goal.user_id == current_user.id)
         .order_by(Goal.id.desc())
-    ).all()
+    )
+
+    if current_user.role != "ADMIN":
+        query = query.where(Goal.is_active.is_(True))
+
+    rows = db.execute(query).all()
 
     return [
-        GoalResponse(
-            id=goal.id,
-            name=goal.name,
-            type=goal.type,
-            start_date=goal.start_date,
-            end_date=goal.end_date,
-            reward_amount=goal.reward_amount,
+        goal_response(
+            goal,
             completed=completion_id is not None,
         )
         for goal, completion_id in rows
     ]
+
+
+@router.patch(
+    "/{goal_id}/status",
+    response_model=GoalResponse,
+)
+def change_goal_status(
+    goal_id: int,
+    data: GoalStatusUpdate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    goal = db.get(Goal, goal_id)
+
+    if goal is None:
+        raise HTTPException(404, "Goal not found")
+
+    goal.is_active = data.is_active
+
+    try:
+        db.commit()
+        db.refresh(goal)
+    except Exception:
+        db.rollback()
+        raise
+
+    return goal_response(goal)
 
 
 @router.post(
@@ -106,7 +145,7 @@ def list_goals(
 )
 def complete_user_goal(
     goal_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_regular_user),
     db: Session = Depends(get_db),
 ):
     try:

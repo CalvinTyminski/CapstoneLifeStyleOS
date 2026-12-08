@@ -5,6 +5,38 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class StoreItemCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=500)
+    price: Decimal = Field(
+        gt=Decimal("0"),
+        max_digits=12,
+        decimal_places=2,
+        allow_inf_nan=False,
+    )
+    category: str = Field(min_length=1, max_length=50)
+
+
+class StoreItemUpdate(BaseModel):
+    name: str | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+    description: str | None = Field(
+        default=None, max_length=500
+    )
+    price: Decimal | None = Field(
+        default=None,
+        gt=Decimal("0"),
+        max_digits=12,
+        decimal_places=2,
+        allow_inf_nan=False,
+    )
+    category: str | None = Field(
+        default=None, min_length=1, max_length=50
+    )
+    is_active: bool | None = None
+
+
 class StoreItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -39,17 +39,7 @@ def complete_goal(
     goal_id: int,
 ):
     try:
-        goal = db.execute(
-            select(Goal).where(
-                Goal.id == goal_id,
-                Goal.user_id == user_id,
-            )
-        ).scalar_one_or_none()
-
-        if goal is None:
-            raise GoalError("Goal not found", 404)
-
-        # Lock the wallet to serialize reward transactions.
+        # Lock this user's wallet to serialize reward claims.
         wallet = db.execute(
             select(Wallet)
             .where(Wallet.user_id == user_id)
@@ -59,16 +49,25 @@ def complete_goal(
         if wallet is None:
             raise GoalError("Wallet not found", 404)
 
-        # Check after acquiring the wallet lock.
+        # Retrieve the shared goal.
+        goal = db.execute(
+            select(Goal).where(Goal.id == goal_id)
+        ).scalar_one_or_none()
+
+        if goal is None:
+            raise GoalError("Goal not found", 404)
+
+        # Completion history is user-specific.
         existing = db.execute(
             select(GoalCompletion).where(
-                GoalCompletion.goal_id == goal_id
+                GoalCompletion.goal_id == goal_id,
+                GoalCompletion.user_id == user_id,
             )
         ).scalar_one_or_none()
 
         if existing is not None:
             result = {
-                "goal_id": goal_id,
+                "goal_id": goal.id,
                 "transaction_id": existing.transaction_id,
                 "reward_amount": goal.reward_amount,
                 "balance": wallet.balance,
@@ -77,38 +76,45 @@ def complete_goal(
             db.commit()
             return result
 
+        if not goal.is_active:
+            raise GoalError("Goal is inactive", 409)
+
         today = date.today()
 
         if today < goal.start_date:
             raise GoalError("Goal has not started", 409)
 
-        if goal.end_date is not None and today > goal.end_date:
+        if (
+            goal.end_date is not None
+            and today > goal.end_date
+        ):
             raise GoalError("Goal has expired", 409)
 
         transaction_id = uuid4()
 
-        # Update wallet balance.
         wallet.balance += goal.reward_amount
 
-        # Record wallet credit.
-        entry = LedgerEntry(
-            wallet_id=wallet.id,
-            transaction_id=transaction_id,
-            event_type="REWARD",
-            amount=goal.reward_amount,
-            idempotency_key=f"goal-completion:{goal.id}",
+        # Ledger and completion must commit together.
+        db.add(
+            LedgerEntry(
+                wallet_id=wallet.id,
+                transaction_id=transaction_id,
+                event_type="REWARD",
+                amount=goal.reward_amount,
+                idempotency_key=(
+                    f"goal-completion:{goal.id}"
+                ),
+            )
         )
-        db.add(entry)
 
-        # Record goal completion.
-        completion = GoalCompletion(
-            goal_id=goal.id,
-            user_id=user_id,
-            transaction_id=transaction_id,
+        db.add(
+            GoalCompletion(
+                goal_id=goal.id,
+                user_id=user_id,
+                transaction_id=transaction_id,
+            )
         )
-        db.add(completion)
 
-        # Inserts must succeed before committing.
         db.flush()
 
         result = {
@@ -125,4 +131,3 @@ def complete_goal(
     except Exception:
         db.rollback()
         raise
-

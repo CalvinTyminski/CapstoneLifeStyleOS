@@ -30,7 +30,11 @@ class GoalResponse(BaseModel):
     start_date: date
     end_date: date | None
     reward_amount: Decimal
+    is_active: bool
     completed: bool
+
+class GoalStatusUpdate(BaseModel):
+    is_active: bool
 
 
 class GoalCompletionResponse(BaseModel):
