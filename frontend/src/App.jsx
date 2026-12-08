@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import '@fontsource/press-start-2p'
+import AdminDashboard from './AdminDashboard'
 import building1 from './assets/city/Building1.png';
 import building2 from './assets/city/Building2.png';
 import building3 from './assets/city/Building3.png';
@@ -31,11 +32,12 @@ const cityTreeAssets = [
 const API_URL = 'http://127.0.0.1:8000'
 
 const navigation = [
-  { id: 'dashboard', label: 'Dashboard', icon: '⌂' },
-  { id: 'quests', label: 'Quests', icon: '✓' },
-  { id: 'wallet', label: 'Wallet', icon: '◈' },
-  { id: 'store', label: 'Store', icon: '◇' },
-  { id: 'city', label: 'My City', icon: '▦' }
+  { id: 'dashboard', label: 'Dashboard'},
+  { id: 'quests', label: 'Quests'},
+  { id: 'wallet', label: 'Wallet'},
+  { id: 'store', label: 'Store'},
+  { id: 'city', label: 'My City'},
+  { id: 'admin', label: 'Admin Panel'}
 ]
 
 async function apiRequest(endpoint, options = {}) {
@@ -1075,6 +1077,12 @@ export default function App() {
 
       case 'city':
         return renderCity()
+
+      case 'admin':
+        return user?.role === 'ADMIN'
+          ? <AdminDashboard token={token} />
+          : null
+
       default:
         return null
     }
@@ -1181,7 +1189,9 @@ export default function App() {
         <p className="nav-heading">MENU</p>
 
         <nav className="sidebar-nav">
-          {navigation.map((item) => (
+          {navigation
+            .filter((item) => item.id !== 'admin' || user?.role === 'ADMIN')
+            .map((item) => (
             <button
               key={item.id}
               className={`nav-item ${activePage === item.id ? 'active' : ''}`}
@@ -1195,7 +1205,6 @@ export default function App() {
 
         <div className="sidebar-bottom">
           <div className="sidebar-coins">
-            <span>◈</span>
             <div>
               <p>Your balance</p>
               <strong>{walletLoading ? 'Loading...' : `${coins} coins`}</strong>

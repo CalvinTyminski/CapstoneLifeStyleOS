@@ -45,6 +45,7 @@ class StoreItemResponse(BaseModel):
     description: str
     price: Decimal
     category: str
+    is_active: bool 
 
 
 class PurchaseRequest(BaseModel):

@@ -46,13 +46,15 @@ router = APIRouter(
     response_model=list[StoreItemResponse],
 )
 def list_store_items(
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return db.execute(
-        select(StoreItem)
-        .where(StoreItem.is_active.is_(True))
-        .order_by(StoreItem.id)
-    ).scalars().all()
+    query = select(StoreItem).order_by(StoreItem.id)
+
+    if current_user.role != "ADMIN":
+        query = query.where(StoreItem.is_active.is_(True))
+
+    return db.execute(query).scalars().all()
 
 
 @router.post(
