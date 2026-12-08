@@ -38,3 +38,21 @@ class MyCityBuildingResponse(BaseModel):
     emoji: str
     amount_paid: Decimal
     purchased_at: str
+    level: int
+    next_upgrade_price: Decimal | None = None
+
+class CityUpgradeRequest(BaseModel):
+    building_id: int = Field(gt=0)
+    target_level: int = Field(ge=2, le=3)
+
+
+class CityUpgradeResponse(BaseModel):
+    upgrade_id: int
+    purchase_id: int
+    building_id: int
+    transaction_id: UUID
+    previous_level: int
+    new_level: int
+    amount_paid: Decimal
+    balance: Decimal
+    already_processed: bool

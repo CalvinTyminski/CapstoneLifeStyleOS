@@ -26,7 +26,7 @@ class LedgerEntry(Base):
             name="ck_ledger_nonzero_amount",
         ),
         CheckConstraint(
-            "event_type IN ('DEPOSIT', 'REWARD', 'PURCHASE')",
+            "event_type IN ('DEPOSIT', 'REWARD', 'PURCHASE', 'UPGRADE')",
             name="ck_ledger_event_type",
         ),
         UniqueConstraint(

@@ -276,6 +276,7 @@
   flex-direction: column;
   gap: 7px;
   min-width: 0;
+  text-align: left;
 }
 
 .admin-list-main strong {
@@ -380,3 +381,5 @@
     font-size: 12px;
   }
 }
+
+.admin-welcome h2 { color: var(--color-surface-light); }

@@ -43,6 +43,13 @@ BUILDINGS = [
         "price": Decimal("300.00"),
         "emoji": "📚",
     },
+    {
+        "name": "Grocery Store",
+        "description": "A local market that promotes healthy eating.",
+        "category": "NUTRITION",
+        "price": Decimal("350.00"),
+        "emoji": "🛒",
+    },
 ]
 
 

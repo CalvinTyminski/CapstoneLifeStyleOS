@@ -310,22 +310,23 @@ textarea:focus {
   position: sticky;
   top: 0;
   display: flex;
-  flex: 0 0 260px;
+  flex: 0 0 240px;
   flex-direction: column;
-  width: 260px;
-  height: 100vh;
-  min-height: 100vh;
-  padding: 28px 18px 20px;
+  width: 240px;
+  height: 100dvh;
+  min-height: 0;
+  padding: 24px 16px 16px;
   color: #f7f0d8;
   background: var(--color-forest);
   border-right: 4px solid #17271c;
+  overflow-y: auto;
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
   gap: 13px;
-  margin-bottom: 48px;
+  margin-bottom: 28px;
 }
 
 .brand-icon {
@@ -373,7 +374,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 54px;
+  min-height: 44px;
   gap: 13px;
   padding: 12px;
   color: #d0d9ca;
@@ -396,15 +397,6 @@ textarea:focus {
   background: #426c43;
   border: 2px solid var(--color-green-light);
   font-weight: 800;
-}
-
-.nav-icon {
-  display: inline-grid;
-  width: 22px;
-  flex: 0 0 22px;
-  place-items: center;
-  color: #c4d7b7;
-  font-size: 17px;
 }
 
 .sidebar-bottom {
@@ -456,13 +448,13 @@ textarea:focus {
   flex: 1;
   width: 100%;
   min-width: 0;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 36px 42px 56px;
+  max-width: none;
+  margin: 0;
+  padding: 28px 32px 40px;
 }
 
 .main-content .dashboard-header {
-  margin-bottom: 30px;
+  margin-bottom: 20px;
 }
 
 .dashboard-header {
@@ -473,7 +465,7 @@ textarea:focus {
 }
 
 .small-brand {
-  margin-bottom: 18px;
+  margin-bottom: 10px;
   color: #27853a;
   font-family: var(--pixel-font);
   font-size: 11px;
@@ -493,22 +485,22 @@ textarea:focus {
 ========================================================= */
 
 .dashboard-card {
-  margin-bottom: 22px;
-  padding: 26px;
+  margin-bottom: 16px;
+  padding: 20px;
 }
 
 .dashboard-welcome {
   position: relative;
   overflow: hidden;
-  padding: 38px 28px !important;
-  text-align: center;
+  padding: 24px;
+  text-align: left;
   background: var(--color-surface);
   border-width: 4px;
   box-shadow: 6px 6px 0 #a6ae91;
 }
 
 .dashboard-welcome h2 {
-  margin: 10px 0 16px;
+  margin: 8px 0 10px;
   color: var(--color-forest);
   font-family: var(--pixel-font);
   font-size: clamp(13px, 1.7vw, 18px);
@@ -530,14 +522,14 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .stat-card {
   min-width: 0;
-  min-height: 165px;
-  padding: 22px 14px;
-  text-align: center;
+  min-height: 110px;
+  padding: 16px;
+  text-align: left;
 }
 
 .stat-card > span:not(.stat-caption) {
@@ -547,7 +539,7 @@ textarea:focus {
 }
 
 .stat-card p {
-  margin: 12px 0 6px;
+  margin: 0 0 6px;
   color: var(--color-muted);
   font-size: 12px;
 }
@@ -616,7 +608,7 @@ textarea:focus {
 }
 
 .dashboard-journey {
-  padding: 28px !important;
+  padding: 20px;
 }
 
 .dashboard-journey h2 {
@@ -689,6 +681,7 @@ textarea:focus {
   border: 2px solid var(--color-green);
   border-radius: 0;
   font-weight: 800;
+  font-size: 10px;
 }
 
 .quest-check.completed-check {
@@ -759,7 +752,7 @@ textarea:focus {
 
 .placeholder-card {
   display: flex;
-  min-height: 280px;
+  min-height: 0;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -778,19 +771,6 @@ textarea:focus {
   color: var(--color-muted);
   font-size: 13px;
   line-height: 1.7;
-}
-
-.placeholder-icon {
-  display: grid;
-  width: 58px;
-  height: 58px;
-  place-items: center;
-  color: var(--color-green);
-  background: var(--color-green-pale);
-  border: 3px solid var(--color-forest-2);
-  border-radius: 0;
-  font-size: 26px;
-  box-shadow: var(--pixel-shadow-small);
 }
 
 .wallet-balance {
@@ -959,80 +939,6 @@ textarea:focus {
   border-color: #9ab98c;
 }
 
-.city-map {
-  position: relative;
-  overflow: hidden;
-  padding: 22px;
-  background-color: #83c95d;
-  background-image:
-    radial-gradient(circle at 15% 20%, #9bd878 0 3px, transparent 4px),
-    radial-gradient(circle at 75% 70%, #6dbb50 0 4px, transparent 5px),
-    radial-gradient(circle at 40% 85%, #a2df7d 0 3px, transparent 4px);
-  background-size: 55px 55px, 70px 70px, 85px 85px;
-  border: 5px solid #547c42;
-  box-shadow: 6px 6px 0 #a6ae91;
-}
-
-.city-map-title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  color: #24552e;
-  font-family: var(--pixel-font);
-  font-size: 11px;
-  line-height: 1.9;
-  text-align: center;
-}
-
-.city-grid {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  padding: 20px;
-  background: transparent;
-  border: none;
-}
-
-.city-plot {
-  position: relative;
-  display: grid;
-  min-height: 170px;
-  place-items: center;
-  padding: 8px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.city-building {
-  display: flex;
-  width: 100%;
-  min-height: 120px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  text-align: center;
-}
-
-.building-emoji {
-  font-size: 43px;
-  filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.2));
-}
-
-.building-tree {
-  font-size: 17px;
-}
-
-.city-building strong {
-  color: #21442a;
-  font-size: 12px;
-}
-
 .building-status {
   display: inline-block;
   padding: 4px 8px;
@@ -1063,17 +969,6 @@ textarea:focus {
 
 .empty-plot span:last-child {
   font-size: 10px;
-}
-
-.city-map-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 17px;
-  color: #21482c;
-  font-size: 11px;
-  font-weight: 800;
 }
 
 .city-stats {
@@ -1131,11 +1026,6 @@ textarea:focus {
   text-align: center;
   background: var(--color-surface-light);
   border: 2px solid #c5cfb5;
-}
-
-.city-store-emoji {
-  margin-bottom: 8px;
-  font-size: 40px;
 }
 
 .city-store-item h3 {
@@ -1269,11 +1159,6 @@ textarea:focus {
     font-size: 10px;
   }
 
-  .nav-icon {
-    width: auto;
-    flex: 0 0 auto;
-  }
-
   .sidebar-bottom {
     display: flex;
     align-items: center;
@@ -1393,31 +1278,6 @@ textarea:focus {
     font-size: 12px;
   }
 
-  .city-map {
-    padding: 12px;
-    border-width: 4px;
-  }
-
-  .city-map-title {
-    font-size: 9px;
-  }
-
-  .city-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-    padding: 7px;
-    border-width: 7px;
-  }
-
-  .city-plot {
-    min-height: 120px;
-    padding: 5px;
-  }
-
-  .building-emoji {
-    font-size: 34px;
-  }
-
   .city-store,
   .city-owned {
     padding: 15px;
@@ -1430,11 +1290,6 @@ textarea:focus {
 
   .city-store-item {
     padding: 12px 8px;
-  }
-
-  .city-map-footer {
-    gap: 9px;
-    font-size: 9px;
   }
 }
 
@@ -1472,24 +1327,6 @@ textarea:focus {
   }
 }
 
-.city-building-sprite {
-  display: block;
-  width: 100%;
-  height: 120px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  margin: 0 auto 12px;
-}
-
-.city-store-sprite {
-  display: block;
-  width: 100%;
-  height: 130px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  margin: 0 auto 10px;
-}
-
 .city-owned-sprite {
   width: 65px;
   height: 65px;
@@ -1499,234 +1336,247 @@ textarea:focus {
 }
 
 /* City environmental decorations */
-.city-plot {
-  position: relative;
+
+/* ========================================
+   CITY INTERNAL ROAD NETWORK
+======================================== */
+
+/* CITY ROAD JUNCTIONS */
+
+/* CITY BUILDING CONTAINMENT */
+
+/* CITY STORE BUILDING UPGRADES */
+
+.city-store-preview {
+  width: 100%;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dcebc5;
+  border: 2px solid #a5b98a;
+  padding: 12px;
+  box-sizing: border-box;
   overflow: hidden;
 }
 
-.city-decoration {
-  position: absolute;
-  width: 65px;
-  height: 65px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  z-index: 2;
-  pointer-events: none;
+.city-store-preview .kenney-building {
+  margin: auto;
+  max-width: 100%;
 }
 
-.tree-decoration {
-  top: 5px;
-  right: 5px;
+.city-level-badge {
+  display: inline-block;
+  align-self: center;
+  background: #354b35;
+  color: #e9b949;
+  padding: 8px 10px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  text-align: center;
+  line-height: 1.6;
 }
 
-
-.city-grid {
-  position: relative;
-  z-index: 2;
+.city-upgrade-price {
+  color: #527d45;
+  font-size: 18px;
+  font-weight: 800;
 }
 
-.city-decoration-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
+.city-store-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.city-map-tree {
-  position: absolute;
-  width: 75px;
-  height: 75px;
-  object-fit: contain;
-  image-rendering: pixelated;
+.city-store-item .primary-button {
+  margin-top: auto;
+  width: 100%;
 }
 
-.city-map-tree-1 {
-  top: 12%;
-  left: 25%;
+.city-store-item .primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.city-map-tree-2 {
-  top: 12%;
-  right: 30%;
+.city-owned-sprite {
+  width: 80px;
+  min-width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.city-map-tree-3 {
-  bottom: 12%;
-  left: 25%;
+.city-owned-sprite .kenney-building {
+  max-width: 100%;
 }
 
-.city-map {
-  position: relative;
-  overflow: hidden;
-}
+/* =========================================================
+   FINAL CITY LAYOUT POLISH
+========================================================= */
 
-.city-decoration-layer {
-  z-index: 1;
-}
+/* Balanced three-column City Store */
 
-.city-grid {
-  position: relative;
-  z-index: 2;
-}
-
-.city-ground {
-  position: absolute;
-  inset: 0;
+.city-store-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  z-index: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
 }
 
-.city-ground-tile {
-  width: 100%;
-  height: 100%;
-  background-repeat: repeat;
-  background-size: 48px 48px;
-  image-rendering: pixelated;
+.city-store-item {
+  min-width: 0;
+  padding: 18px;
+  gap: 12px;
 }
 
-.city-road-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+.city-store-preview {
+  height: 190px;
 }
 
-.city-road {
-  position: absolute;
-  image-rendering: pixelated;
-  object-fit: fill;
+.city-store-item h3 {
+  font-size: 10px;
+  line-height: 1.8;
 }
 
-.road-top,
-.road-bottom {
-  width: 100%;
-  height: 48px;
-  left: 0;
+.city-store-item p {
+  min-height: 40px;
+  margin: 0;
+  font-size: 12px;
 }
 
-.road-top {
-  top: 20%;
+.city-store-item > strong {
+  font-size: 14px;
 }
 
-.road-bottom {
-  bottom: 20%;
+.city-store-item .primary-button {
+  min-height: 42px;
+  margin-top: auto;
 }
 
-.road-left,
-.road-right {
-  width: 48px;
-  height: 100%;
-  top: 0;
+/* Compact owned building rows */
+
+.owned-building-row {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 8px;
+  text-align: left;
 }
 
-.road-left {
-  left: 20%;
+.owned-building-row > .city-owned-sprite {
+  flex: none;
+  width: 100px;
+  min-width: 0;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dcebc5;
+  border: 2px solid #c5cfb5;
+  padding: 8px;
+  box-sizing: border-box;
 }
 
-.road-right {
-  right: 20%;
+.owned-building-row > div:not(.city-owned-sprite) {
+  text-align: left;
+  min-width: 0;
 }
 
-.road-corner {
-  width: 48px;
-  height: 48px;
+.owned-building-row strong {
+  font-size: 14px;
 }
 
-.top-left {
-  top: 20%;
-  left: 20%;
+.owned-building-row p {
+  font-size: 12px;
 }
 
-.top-right {
-  top: 20%;
-  right: 20%;
+.owned-building-row .building-status {
+  justify-self: end;
+  white-space: nowrap;
 }
 
-.bottom-left {
-  bottom: 20%;
-  left: 20%;
+/* City statistics */
+
+.city-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 12px;
+  text-align: center;
 }
 
-.bottom-right {
-  bottom: 20%;
-  right: 20%;
+.city-stats strong {
+  font-size: 26px;
 }
 
-.city-road-border {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+.city-stats p {
+  font-size: 12px;
 }
 
-.city-road-top,
-.city-road-bottom {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 48px;
-  background-image: url('/src/assets/city/tiles/tile_0066.png');
-  background-repeat: repeat-x;
-  background-size: 48px 48px;
-  image-rendering: pixelated;
+/* Responsive city layout */
+
+@media (max-width: 1000px) {
+  .city-store-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .city-store-item {
+    padding: 12px;
+  }
 }
 
-.city-road-top {
-  top: 0;
+@media (max-width: 550px) {
+  .city-store-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .city-store-preview {
+    height: 160px;
+  }
+
+  .owned-building-row {
+    grid-template-columns: 65px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .owned-building-row > .city-owned-sprite {
+    width: 65px;
+    height: 65px;
+    padding: 4px;
+  }
+
+  .owned-building-row strong {
+    font-size: 12px;
+  }
+
+  .owned-building-row p {
+    font-size: 10px;
+  }
+
+  .owned-building-row .building-status {
+    font-size: 8px;
+  }
 }
 
-.city-road-bottom {
-  bottom: 0;
+/* Full-width city map and compact mobile navigation. */
+
+.city-page .town-container { max-width: 1100px; margin-inline: auto; }
+
+@media (max-width: 760px) { .sidebar { overflow-y: visible; } .sidebar-nav { grid-template-columns: repeat(3,minmax(0,1fr)); } .nav-item { min-height: 40px; } }
+
+.login-card button {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
 }
 
-.city-road-left,
-.city-road-right {
-  position: absolute;
-  top: 48px;
-  bottom: 48px;
-  width: 48px;
-  background-image: url('/src/assets/city/tiles/tile_0042.png');
-  background-repeat: repeat-y;
-  background-size: 48px 48px;
-  image-rendering: pixelated;
+.login-card h1,
+.login-card > p {
+  text-align: center;
 }
-
-.city-road-left {
-  left: 0;
-}
-
-.city-road-right {
-  right: 0;
-}
-
-
-.city-road-corner {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  z-index: 2;
-  image-rendering: pixelated;
-}
-
-.city-road-corner.top-left {
-  top: 0;
-  left: 0;
-}
-
-.city-road-corner.top-right {
-  top: 0;
-  right: 0;
-}
-
-.city-road-corner.bottom-left {
-  bottom: 0;
-  left: 0;
-}
-
-.city-road-corner.bottom-right {
-  bottom: 0;
-  right: 0;
-}
-

@@ -26,13 +26,22 @@ class CityPurchase(Base):
             "amount_paid > 0",
             name="ck_city_purchase_positive_amount",
         ),
+        CheckConstraint(
+            "level >= 1 AND level <= 3",
+            name="ck_city_purchase_valid_level",
+        ),
         UniqueConstraint(
             "user_id",
             "idempotency_key",
             name="uq_city_purchase_user_idempotency",
         ),
+        UniqueConstraint(
+            "user_id",
+            "building_id",
+            name="uq_city_purchase_user_building",
+        ),
     )
-
+ 
     id: Mapped[int] = mapped_column(primary_key=True)
 
     user_id: Mapped[int] = mapped_column(
@@ -64,6 +73,12 @@ class CityPurchase(Base):
     amount_paid: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,
+    )
+
+    level: Mapped[int] = mapped_column(
+        nullable=False,
+        default=1,
+        server_default="1",
     )
 
     purchased_at: Mapped[datetime] = mapped_column(

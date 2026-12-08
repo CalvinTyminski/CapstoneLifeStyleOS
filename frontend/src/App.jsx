@@ -1,33 +1,9 @@
-
 import { useEffect, useState } from 'react'
 import '@fontsource/press-start-2p'
 import AdminDashboard from './AdminDashboard'
-import building1 from './assets/city/Building1.png';
-import building2 from './assets/city/Building2.png';
-import building3 from './assets/city/Building3.png';
-import building4 from './assets/city/Building4.png';
-import building5 from './assets/city/Building5.png';
-import building6 from './assets/city/Building6.png';
-import building7 from './assets/city/Building7.png';
-import tree1 from './assets/city/Tree1.png';
-import tree2 from './assets/city/Tree2.png';
-import tree3 from './assets/city/Tree3.png';
-import grassTile1 from './assets/city/tiles/tile_0028.png';
-import verticalRoad from './assets/city/tiles/tile_0042.png';
-import horizontalRoad from './assets/city/tiles/tile_0066.png';
-
-import roadTopLeft from './assets/city/tiles/tile_0011.png';
-import roadTopRight from './assets/city/tiles/tile_0012.png';
-import roadBottomLeft from './assets/city/tiles/tile_0038.png';
-import roadBottomRight from './assets/city/tiles/tile_0039.png';
-import pathTile from './assets/city/tiles/tile_0468.png';
+import CityBuilding from './components/city/CityBuilding'
+import CityEnvironment from './components/city/CityEnvironment'
 import './App.css'
-
-const cityTreeAssets = [
-  tree1,
-  tree2,
-  tree3,
-];
 
 const API_URL = 'http://127.0.0.1:8000'
 
@@ -58,13 +34,14 @@ async function apiRequest(endpoint, options = {}) {
   return data
 }
 
-const cityBuildingAssets = {
-  1: building7, // Starter House
-  2: null,      // Community Park - add park sprite later
-  3: building6, // City Gym
-  4: building2, // Coffee Shop
-  5: building5, // Public Library
-};
+const buildingTypes = {
+  1: 'starterHouse',
+  2: 'communityPark',
+  3: 'cityGym',
+  4: 'coffeeShop',
+  5: 'publicLibrary',
+  6: 'groceryStore'
+}
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false)
@@ -360,6 +337,35 @@ export default function App() {
     }
   }
 
+  async function upgradeBuilding(buildingId, targetLevel) {
+    if (purchasingBuilding !== null) return
+    setCityError('')
+    setCitySuccess('')
+    setPurchasingBuilding(buildingId)
+
+    try {
+      const result = await apiRequest('/api/city/upgrades', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Idempotency-Key': crypto.randomUUID()
+        },
+        body: JSON.stringify({
+          building_id: buildingId,
+          target_level: targetLevel
+        })
+      })
+
+      setCoins(Number(result.balance))
+      await Promise.all([loadCity(token), refreshTransactions()])
+      setCitySuccess(`Building upgraded to Level ${result.new_level}!`)
+    } catch (err) {
+      setCityError(err.message)
+    } finally {
+      setPurchasingBuilding(null)
+    }
+  }
+
   async function purchaseItem(itemId) {
     setStoreError('')
     setStoreSuccess('')
@@ -449,7 +455,7 @@ export default function App() {
                     goal.completed ? 'completed-check' : ''
                   }`}
                 >
-                  {goal.completed ? '✓' : '○'}
+                  {goal.completed ? 'Done' : 'Open'}
                 </div>
 
                 <div className="quest-info">
@@ -479,20 +485,16 @@ export default function App() {
   }
 
   function renderCity() {
-    const ownedBuildingIds = new Set(
-      ownedCityBuildings.map((building) => building.building_id)
+    const ownedBuildingsById = new Map(
+      ownedCityBuildings.map(building => [building.building_id, building])
     )
 
     return (
       <section className="city-page">
         <div className="city-heading">
-          <div>
-            <h2>My City</h2>
-            <p>Build your world, one achievement at a time.</p>
-          </div>
-
+          
           <div className="city-coins">
-            ◈ {coins} coins
+            {coins} coins
           </div>
         </div>
 
@@ -503,159 +505,60 @@ export default function App() {
           <p>Loading your city...</p>
         ) : (
           <>
-            <div className="city-map">
-              <div className="city-ground">
-              {Array.from({ length: 12 }, (_, index) => (
-                <div
-                  key={index}
-                  className="city-ground-tile"
-                  style={{ backgroundImage: `url(${grassTile1})` }}
-                />
-              ))}
-            </div>
-            <div className="city-decoration-layer">
-              {cityTreeAssets.map((tree, index) => (
-                <img
-                  key={index}
-                  src={tree}
-                  alt="City tree"
-                  className={`city-map-tree city-map-tree-${index + 1}`}
-                />
-              ))}
-            </div>
-            <div className="city-road-border">
-              <div className="city-road-top"></div>
-              <div className="city-road-bottom"></div>
-              <div className="city-road-left"></div>
-              <div className="city-road-right"></div>
-              <img src={roadTopLeft} className="city-road-corner top-left" alt="" />
-              <img src={roadTopRight} className="city-road-corner top-right" alt="" />
-              <img src={roadBottomLeft} className="city-road-corner bottom-left" alt="" />
-              <img src={roadBottomRight} className="city-road-corner bottom-right" alt="" />
-            </div>
-              <div className="city-grid">
-                {Array.from({ length: 6 }, (_, index) => {
-                  const building = cityBuildings[index]
-                  const owned = building
-                    ? ownedBuildingIds.has(building.id)
-                    : false
-                  const ownership = owned
-                    ? ownedCityBuildings.find(
-                        (item) => item.building_id === building.id
-                      )
-                    : null
+            <CityEnvironment>
+              {Array.from({ length: 6 }, (_, index) => {
+                const building = ownedBuildingsById.get(index + 1)
+                  ? { id: index + 1, name: ownedBuildingsById.get(index + 1).name }
+                  : null
 
-                  return (
-                    <div className="city-plot" key={index}>
-                      {building && owned ? (
-                        <div className="city-building owned-building">
-                          {cityBuildingAssets[building.id] ? (
-                            <img
-                              src={cityBuildingAssets[building.id]}
-                              alt={building.name}
-                              className="city-building-sprite"
-                            />
-                          ) : (
-                            <span className="building-emoji">
-                              {building.emoji}
-                            </span>
-                          )}
+                const owned = building
+                  ? ownedBuildingsById.get(building.id)
+                  : null
 
+                return (
+                  <div className="town-building-plot" key={index}>
+                    {building && owned ? (
+                      <>
+                        <CityBuilding
+                          type={buildingTypes[building.id]}
+                          level={owned.level || 1}
+                          tileSize={24}
+                        />
+
+                        <div className="town-building-label">
                           <strong>{building.name}</strong>
-                          <span className="building-status">✓ OWNED</span>
+                          <span>
+                            LEVEL {owned.level || 1}
+                          </span>
                         </div>
-                      ) : (
-                        <div className="empty-plot">
-                          <span className="plot-icon"></span>
-                          <strong>Empty Plot</strong>
-                          <span>Waiting for a building</span>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="city-map-footer">
-                <span>🌲 Green spaces</span>
-                <span>🛣️ City roads</span>
-                <span>🏠 Buildings</span>
-              </div>
-            </div>
-
+                      </>
+                    ) : (
+                      <div className="town-empty-plot">
+                        <strong>Empty Plot</strong>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </CityEnvironment>
             <div className="city-stats">
               <div>
-                <span>🏢</span>
                 <strong>{ownedCityBuildings.length}</strong>
                 <p>Buildings owned</p>
               </div>
 
               <div>
-                <span>🏗️</span>
-                <strong>{Math.max(0, cityBuildings.length - ownedBuildingIds.size)}</strong>
-                <p>Buildings available</p>
+                <strong>{ownedCityBuildings.reduce((total, building) => total + Math.max(0, 3 - (building.level || 1)), 0)}</strong>
+                <p>Upgrades remaining</p>
               </div>
 
               <div>
-                <span>💰</span>
                 <strong>{coins}</strong>
                 <p>Coins remaining</p>
               </div>
             </div>
 
-            <section className="city-store">
-              <div className="section-title">
-                <div>
-                  <h2>🏗️ City Store</h2>
-                  <p>Purchase new buildings to expand your neighborhood.</p>
-                </div>
-              </div>
 
-              <div className="city-store-grid">
-                {cityBuildings.map((building) => {
-                  const isOwned = ownedBuildingIds.has(building.id)
-
-                  return (
-                    <div className="city-store-item" key={building.id}>
-                      {cityBuildingAssets[building.id] ? (
-                        <img
-                          src={cityBuildingAssets[building.id]}
-                          alt={building.name}
-                          className="city-store-sprite"
-                        />
-                      ) : (
-                        <span className="city-store-emoji">{building.emoji}</span>
-                      )}
-
-                      <h3>{building.name}</h3>
-                      <p>{building.description}</p>
-
-                      <strong>
-                        ◈ {Number(building.price)} coins
-                      </strong>
-
-                      <button
-                        className="primary-button"
-                        disabled={
-                          isOwned ||
-                          purchasingBuilding !== null ||
-                          coins < Number(building.price)
-                        }
-                        onClick={() => purchaseBuilding(building.id)}
-                      >
-                        {isOwned
-                          ? 'Already Owned'
-                          : purchasingBuilding === building.id
-                            ? 'Building...'
-                            : coins < Number(building.price)
-                              ? 'Not Enough Coins'
-                              : 'Purchase Building'}
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            </section>
 
             <section className="city-owned">
               <h2>My Buildings</h2>
@@ -665,22 +568,16 @@ export default function App() {
               ) : (
                 ownedCityBuildings.map((building) => (
                   <div className="owned-building-row" key={building.purchase_id}>
-                    {cityBuildingAssets[building.building_id] ? (
-                      <img
-                        src={cityBuildingAssets[building.building_id]}
-                        alt={building.name}
-                        className="city-owned-sprite"
-                      />
-                    ) : (
-                      <span>{building.emoji}</span>
-                    )}
+                    <div className="city-owned-sprite">
+                      <CityBuilding type={buildingTypes[building.building_id]} level={building.level || 1} tileSize={12} />
+                    </div>
                     <div>
                       <strong>{building.name}</strong>
                       <p>
-                        Purchased for {Number(building.amount_paid)} coins
+                        Originally purchased for {Number(building.amount_paid)} coins
                       </p>
                     </div>
-                    <span className="building-status">OWNED</span>
+                    <span className="building-status">LEVEL {building.level || 1}</span>
                   </div>
                 ))
               )}
@@ -688,6 +585,72 @@ export default function App() {
           </>
         )}
       </section>
+    )
+  }
+
+  function renderCityStore() {
+    const ownedBuildingsById = new Map(
+      ownedCityBuildings.map(building => [building.building_id, building])
+    )
+
+    return (
+      <div className="city-page">
+        <div className="store-balance">
+          <h3>{coins} coins</h3>
+        </div>
+        {cityError && <p className="city-error" role="alert">{cityError}</p>}
+        {citySuccess && <p className="city-success">{citySuccess}</p>}
+        {cityLoading ? (
+          <p>Loading store...</p>
+        ) : cityBuildings.length === 0 ? (
+          <p>No buildings are currently available.</p>
+        ) : (
+            <section className="city-store">
+              <div className="section-title">
+                <div>
+                  <h2>City Store</h2>
+                  <p>Purchase and upgrade buildings to develop your neighborhood.</p>
+                </div>
+              </div>
+              <div className="city-store-grid">
+                {cityBuildings.map((building) => {
+                  const owned = ownedBuildingsById.get(building.id)
+                  const currentLevel = owned ? (owned.level || 1) : 0
+                  const isMaxLevel = currentLevel >= 3
+                  const targetLevel = Math.min(currentLevel + 1, 3)
+                  const rawPrice = owned ? owned.next_upgrade_price : building.price
+                  const price = Number(rawPrice)
+                  const priceAvailable = rawPrice != null && Number.isFinite(price) && price > 0
+                  const canAfford = priceAvailable && coins >= price
+                  const isProcessing = purchasingBuilding === building.id
+
+                  return (
+                    <div className="city-store-item" key={building.id}>
+                      <div className="city-store-preview">
+                        <CityBuilding type={buildingTypes[building.id]} level={targetLevel} tileSize={22} />
+                      </div>
+                      <span className="city-level-badge">
+                        {isMaxLevel ? 'MAX LEVEL' : owned ? `LEVEL ${currentLevel} to ${targetLevel}` : 'NEW BUILDING'}
+                      </span>
+                      <h3>{building.name}</h3>
+                      <p>{building.description}</p>
+                      <strong className="city-upgrade-price">
+                        {isMaxLevel ? 'Fully upgraded' : priceAvailable ? `${price.toLocaleString()} coins` : 'Price unavailable'}
+                      </strong>
+                      <button
+                        className="primary-button"
+                        disabled={isMaxLevel || purchasingBuilding !== null || !canAfford}
+                        onClick={() => owned ? upgradeBuilding(building.id, targetLevel) : purchaseBuilding(building.id)}
+                      >
+                        {isProcessing ? 'Processing...' : isMaxLevel ? 'Maximum Level' : !priceAvailable ? 'Unavailable' : !canAfford ? 'Insufficient Coins' : owned ? `Upgrade to Level ${targetLevel}` : 'Purchase Building'}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+        )}
+      </div>
     )
   }
 
@@ -700,31 +663,25 @@ export default function App() {
             <section className="dashboard-card dashboard-welcome">
               <span className="pixel-eyebrow">PLAYER PROFILE</span>
               <h2>
-                Welcome back,
-                <br />
-                {user?.username || 'Player'}!
+                Welcome back, {user?.username || 'Player'}!
               </h2>
-              <p>Ready to level up your life today?</p>
               <p className="dashboard-email">{user?.email}</p>
             </section>
 
             <section className="stats dashboard-stats">
               <div className="stat-card">
-                <span className="stat-icon">◈</span>
                 <p>Your wallet balance</p>
                 <h2>{walletLoading ? '...' : coins}</h2>
                 <span className="stat-caption">COINS AVAILABLE</span>
               </div>
 
               <div className="stat-card">
-                <span className="stat-icon">✓</span>
                 <p>Goals completed</p>
                 <h2>{completed}/{goals.length}</h2>
                 <span className="stat-caption">QUESTS FINISHED</span>
               </div>
 
               <div className="stat-card">
-                <span className="stat-icon">★</span>
                 <p>Daily progress</p>
                 <h2>{progress}%</h2>
                 <span className="stat-caption">YOUR PROGRESS</span>
@@ -777,7 +734,7 @@ export default function App() {
                 className="quest-button"
                 onClick={() => setActivePage('wallet')}
               >
-                View Wallet →
+                View Wallet
               </button>
             </section>
 
@@ -837,7 +794,6 @@ export default function App() {
       case 'wallet':
         return (
           <section className="dashboard-card placeholder-card">
-            <div className="placeholder-icon">◈</div>
 
             <h2>Your Wallet</h2>
 
@@ -882,101 +838,7 @@ export default function App() {
         )
 
       case 'store':
-        return (
-          <section className="dashboard-card">
-            <div className="section-title">
-              <div>
-                <h2>Rewards Store</h2>
-                <p>Spend your hard-earned coins on rewards.</p>
-              </div>
-            </div>
-
-            <div className="store-balance">
-              <h3>◈ {coins} coins</h3>
-            </div>
-
-            {storeError && (
-              <p role="alert">{storeError}</p>
-            )}
-
-            {storeSuccess && (
-              <p>{storeSuccess}</p>
-            )}
-
-            <h3>Available Items</h3>
-
-            {storeLoading ? (
-              <p>Loading store items...</p>
-            ) : storeItems.length === 0 ? (
-              <p>No items are currently available.</p>
-            ) : (
-              <div className="store-grid">
-                {storeItems.map((item) => (
-                  <div className="store-item" key={item.id}>
-                    <div className="placeholder-icon">◇</div>
-
-                    <h3>{item.name}</h3>
-
-                    <p>{item.description}</p>
-
-                    <p className="store-category">
-                      {item.category}
-                    </p>
-
-                    <h3>◈ {Number(item.price)} coins</h3>
-
-                    <button
-                      className="primary-button"
-                      disabled={
-                        purchasingItem !== null ||
-                        coins < Number(item.price)
-                      }
-                      onClick={() => purchaseItem(item.id)}
-                    >
-                      {purchasingItem === item.id
-                        ? 'Purchasing...'
-                        : coins < Number(item.price)
-                          ? 'Not enough coins'
-                          : 'Purchase'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="transaction-section">
-              <h2>Your Purchase History</h2>
-
-              {purchaseHistoryLoading ? (
-                <p>Loading purchase history...</p>
-              ) : purchaseHistory.length === 0 ? (
-                <p>You haven't purchased anything yet.</p>
-              ) : (
-                <div className="transaction-list">
-                  {purchaseHistory.map((purchase) => (
-                    <div
-                      className="transaction-item"
-                      key={purchase.purchase_id}
-                    >
-                      <div>
-                        <strong>{purchase.item_name}</strong>
-                        <p>
-                          {new Date(
-                            purchase.purchased_at
-                          ).toLocaleString()}
-                        </p>
-                      </div>
-
-                      <strong>
-                        -{Number(purchase.amount_paid).toFixed(2)} coins
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )
+        return renderCityStore()
 
       case 'city':
         return renderCity()
@@ -1100,7 +962,6 @@ export default function App() {
               className={`nav-item ${activePage === item.id ? 'active' : ''}`}
               onClick={() => setActivePage(item.id)}
             >
-              <span className="nav-icon">{item.icon}</span>
               {item.label}
             </button>
           ))}
@@ -1134,9 +995,6 @@ export default function App() {
                 ? 'Your Dashboard'
                 : navigation.find((item) => item.id === activePage)?.label}
             </h1>
-            <p>
-              Welcome back, {user?.username || user?.email || 'User'}.
-            </p>
           </div>
         </header>
 
@@ -1145,3 +1003,4 @@ export default function App() {
     </main>
   )
 }
+

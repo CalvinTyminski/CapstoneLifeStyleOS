@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import './AdminDashboard.css'
 
@@ -19,6 +18,7 @@ export default function AdminDashboard({ token }) {
     end_date: '',
   })
 
+  const [editingId, setEditingId] = useState(null)
   const [itemForm, setItemForm] = useState({
     name: '',
     description: '',
@@ -54,7 +54,7 @@ export default function AdminDashboard({ token }) {
     try {
       const [goalData, itemData] = await Promise.all([
         apiRequest('/api/goals'),
-        apiRequest('/api/store/items'),
+        apiRequest('/api/city/admin/buildings'),
       ])
 
       setGoals(goalData || [])
@@ -119,32 +119,25 @@ export default function AdminDashboard({ token }) {
     }
   }
 
-  async function createItem(event) {
-    event.preventDefault()
+  function editItem(item) {
+    setEditingId(item.id)
+    setItemForm({ name: item.name, description: item.description, price: String(item.price), category: item.category })
     setError('')
     setNotice('')
+  }
 
+  async function createItem(event) {
+    event.preventDefault()
+    if (editingId === null) return
+    setError('')
+    setNotice('')
     try {
-      const payload = {
-        name: itemForm.name.trim(),
-        description: itemForm.description.trim(),
-        price: Number(itemForm.price),
-        category: itemForm.category.trim(),
-      }
-
-      await apiRequest('/api/store/items', {
-        method: 'POST',
-        body: JSON.stringify(payload),
+      await apiRequest(`/api/city/admin/buildings/${editingId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: itemForm.name.trim(), description: itemForm.description.trim(), price: itemForm.price }),
       })
-
-      setItemForm({
-        name: '',
-        description: '',
-        price: '',
-        category: '',
-      })
-
-      setNotice('Store item created successfully.')
+      setEditingId(null)
+      setNotice('Building updated successfully.')
       await loadAdminData()
     } catch (err) {
       setError(err.message)
@@ -156,12 +149,12 @@ export default function AdminDashboard({ token }) {
     setNotice('')
 
     try {
-      await apiRequest(`/api/store/items/${item.id}`, {
+      await apiRequest(`/api/city/admin/buildings/${item.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ is_active: !item.is_active }),
       })
 
-      setNotice('Store item status updated.')
+      setNotice('Building availability updated.')
       await loadAdminData()
     } catch (err) {
       setError(err.message)
@@ -193,7 +186,7 @@ export default function AdminDashboard({ token }) {
           </div>
 
           <div className="admin-stat-card">
-            <span className="admin-stat-label">STORE ITEMS</span>
+            <span className="admin-stat-label">CITY BUILDINGS</span>
             <strong>{items.length}</strong>
             <small>{activeItems} active · {inactiveItems} inactive</small>
           </div>
@@ -205,7 +198,7 @@ export default function AdminDashboard({ token }) {
           </div>
 
           <div className="admin-stat-card">
-            <span className="admin-stat-label">ACTIVE ITEMS</span>
+            <span className="admin-stat-label">ACTIVE BUILDINGS</span>
             <strong>{activeItems}</strong>
             <small>Available in the store</small>
           </div>
@@ -226,8 +219,8 @@ export default function AdminDashboard({ token }) {
             </button>
 
             <button onClick={() => setActiveTab('store')}>
-              <strong>Store Inventory</strong>
-              <span>Add and manage store items</span>
+              <strong>City Store Catalog</strong>
+              <span>Edit building prices and availability</span>
             </button>
           </div>
         </div>
@@ -362,13 +355,14 @@ export default function AdminDashboard({ token }) {
         <div className="admin-section-heading">
           <div>
             <p className="admin-eyebrow">INVENTORY MANAGEMENT</p>
-            <h2>Store Inventory</h2>
-            <p>Manage the items users can purchase with their coins.</p>
+            <h2>City Store Catalog</h2>
+            <p>Manage the six city buildings and their availability. Upgrade prices follow the base price.</p>
           </div>
         </div>
 
         <div className="admin-panel">
-          <h3>Add a Store Item</h3>
+          <h3>Edit a Building</h3>
+          {editingId === null ? <p>Select Edit on a building below.</p> : (
 
           <form className="admin-form" onSubmit={createItem}>
             <label>
@@ -379,7 +373,7 @@ export default function AdminDashboard({ token }) {
                   ...itemForm,
                   name: event.target.value,
                 })}
-                placeholder="e.g. Forest House"
+                placeholder="Building name"
                 maxLength={100}
                 required
               />
@@ -404,6 +398,7 @@ export default function AdminDashboard({ token }) {
                 <input
                   type="number"
                   min="0.01"
+                  max="3333333333.33"
                   step="0.01"
                   value={itemForm.price}
                   onChange={event => setItemForm({
@@ -417,23 +412,16 @@ export default function AdminDashboard({ token }) {
 
               <label>
                 Category
-                <input
-                  value={itemForm.category}
-                  onChange={event => setItemForm({
-                    ...itemForm,
-                    category: event.target.value,
-                  })}
-                  placeholder="Buildings"
-                  maxLength={50}
-                  required
-                />
+                <input value={itemForm.category} readOnly />
               </label>
             </div>
 
             <button className="admin-primary-button" type="submit">
-              Add Store Item
+              Save Building
             </button>
+            <button type="button" className="admin-secondary-button" onClick={() => setEditingId(null)}>Cancel</button>
           </form>
+          )}
         </div>
 
         <div className="admin-panel">
@@ -451,6 +439,7 @@ export default function AdminDashboard({ token }) {
                   <div className="admin-list-main">
                     <strong>{item.name}</strong>
                     <span>{item.category} · {item.price} coins</span>
+                    <small>Level 2: {(Number(item.price) * 1.5).toFixed(2)} · Level 3: {(Number(item.price) * 3).toFixed(2)} coins </small>
                     <small>{item.description || 'No description provided.'}</small>
                   </div>
 
@@ -458,6 +447,7 @@ export default function AdminDashboard({ token }) {
                     <span className={`admin-status ${item.is_active ? 'active' : 'inactive'}`}>
                       {item.is_active ? 'Active' : 'Inactive'}
                     </span>
+                    <button className="admin-secondary-button" onClick={() => editItem(item)}>Edit</button>
                     <button
                       className="admin-secondary-button"
                       onClick={() => toggleItem(item)}
@@ -493,7 +483,7 @@ export default function AdminDashboard({ token }) {
           className={activeTab === 'store' ? 'selected' : ''}
           onClick={() => setActiveTab('store')}
         >
-          Store Inventory
+          City Store Catalog
         </button>
       </div>
 
