@@ -91,12 +91,7 @@ export default function App() {
   const [goalsLoading, setGoalsLoading] = useState(false)
   const [goalError, setGoalError] = useState('')
   const [goalSuccess, setGoalSuccess] = useState('')
-  const [creatingGoal, setCreatingGoal] = useState(false)
-  const [goalName, setGoalName] = useState('')
-  const [goalType, setGoalType] = useState('FITNESS')
-  const [goalStartDate, setGoalStartDate] = useState('')
-  const [goalEndDate, setGoalEndDate] = useState('')
-
+ 
   const [activePage, setActivePage] = useState('dashboard')
   const [storeItems, setStoreItems] = useState([])
   const [storeLoading, setStoreLoading] = useState(false)
@@ -400,48 +395,6 @@ export default function App() {
     }
   }
 
-  async function createGoal(event) {
-    event.preventDefault()
-
-    setGoalError('')
-    setGoalSuccess('')
-    setCreatingGoal(true)
-
-    const data = {
-      name: goalName.trim(),
-      type: goalType
-    }
-
-    if (goalStartDate) {
-      data.start_date = goalStartDate
-    }
-
-    if (goalEndDate) {
-      data.end_date = goalEndDate
-    }
-
-    try {
-      await apiRequest('/api/goals', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(data)
-      })
-
-      await loadGoals(token)
-
-      setGoalName('')
-      setGoalStartDate('')
-      setGoalEndDate('')
-      setGoalSuccess('Goal created successfully!')
-    } catch (err) {
-      setGoalError(err.message)
-    } finally {
-      setCreatingGoal(false)
-    }
-  }
-
   async function completeGoal(goalId) {
     setGoalError('')
     setGoalSuccess('')
@@ -474,69 +427,19 @@ export default function App() {
     }
   }
 
+   
   function renderQuests() {
     return (
       <div>
-        <form className="goal-form" onSubmit={createGoal}>
-          <h3>Create a new goal</h3>
-
-          <label htmlFor="goalName">Goal name</label>
-          <input
-            id="goalName"
-            type="text"
-            placeholder="e.g. Exercise for 30 minutes"
-            value={goalName}
-            onChange={(e) => setGoalName(e.target.value)}
-            maxLength={100}
-            required
-          />
-
-          <label htmlFor="goalType">Category</label>
-          <select
-            id="goalType"
-            value={goalType}
-            onChange={(e) => setGoalType(e.target.value)}
-          >
-            <option value="FITNESS">Fitness - 50 coins</option>
-            <option value="NUTRITION">Nutrition - 30 coins</option>
-            <option value="HABIT">Habit - 20 coins</option>
-          </select>
-
-          <label htmlFor="goalStartDate">Start date (optional)</label>
-          <input
-            id="goalStartDate"
-            type="date"
-            value={goalStartDate}
-            onChange={(e) => setGoalStartDate(e.target.value)}
-          />
-
-          <label htmlFor="goalEndDate">End date (optional)</label>
-          <input
-            id="goalEndDate"
-            type="date"
-            min={goalStartDate || undefined}
-            value={goalEndDate}
-            onChange={(e) => setGoalEndDate(e.target.value)}
-          />
-
-          <button
-            className="primary-button"
-            type="submit"
-            disabled={creatingGoal}
-          >
-            {creatingGoal ? 'Creating...' : 'Create Goal'}
-          </button>
-        </form>
-
         {goalError && <p role="alert">{goalError}</p>}
         {goalSuccess && <p>{goalSuccess}</p>}
 
-        <h3>Your Goals</h3>
+        <h3>Available Quests</h3>
 
         {goalsLoading ? (
-          <p>Loading goals...</p>
+          <p>Loading quests...</p>
         ) : goals.length === 0 ? (
-          <p>You haven't created any goals yet.</p>
+          <p>No quests are currently available. Check back later!</p>
         ) : (
           <div className="quest-list">
             {goals.map((goal) => (
@@ -573,7 +476,7 @@ export default function App() {
         )}
       </div>
     )
-  }  
+  }
 
   function renderCity() {
     const ownedBuildingIds = new Set(
