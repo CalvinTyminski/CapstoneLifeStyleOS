@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from app.models.user import User
+
 # Set the test database BEFORE importing application code.
 TEST_DATABASE_URL = (
     "postgresql+psycopg://lifestyle:local_dev_only"
@@ -59,7 +61,7 @@ def clean_database(prepare_database):
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE users "
+                "TRUNCATE TABLE users, goals, store_items, city_buildings "
                 "RESTART IDENTITY CASCADE"
             )
         )
@@ -80,3 +82,76 @@ def client(prepare_database):
             yield test_client
     finally:
         app.dependency_overrides.clear()
+
+
+def register_test_account(
+    client,
+    username: str,
+    role: str = "USER",
+):
+    email = f"{username}@example.com"
+    password = "TestPassword123!"
+
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "username": username,
+            "email": email,
+            "password": password,
+        },
+    )
+
+    assert response.status_code == 201, response.text
+
+    # Promote admins directly in the isolated test DB.
+    # The public registration API must never assign ADMIN.
+    if role == "ADMIN":
+        user_id = response.json()["id"]
+
+        with TestingSessionLocal() as db:
+            user = db.get(User, user_id)
+            assert user is not None
+
+            user.role = "ADMIN"
+            db.commit()
+
+    login = client.post(
+        "/api/auth/login",
+        json={
+            "email": email,
+            "password": password,
+        },
+    )
+
+    assert login.status_code == 200, login.text
+
+    return {
+        "Authorization": (
+            f"Bearer {login.json()['access_token']}"
+        )
+    }
+
+
+@pytest.fixture
+def admin_headers(client):
+    return register_test_account(
+        client,
+        "rbac_admin",
+        role="ADMIN",
+    )
+
+
+@pytest.fixture
+def user_headers(client):
+    return register_test_account(
+        client,
+        "rbac_user_a",
+    )
+
+
+@pytest.fixture
+def second_user_headers(client):
+    return register_test_account(
+        client,
+        "rbac_user_b",
+    )
