@@ -1,7 +1,10 @@
 from typing import Annotated
 from decimal import Decimal
 from pydantic import BaseModel, Field, ConfigDict
-from app.core.permissions import require_admin
+from app.core.permissions import (
+    require_admin,
+    require_regular_user,
+)
 
 from fastapi import (
     APIRouter,
@@ -67,7 +70,7 @@ def create_city_purchase(
             max_length=64,
         ),
     ],
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_regular_user),
     db: Session = Depends(get_db),
 ):
     try:
@@ -143,7 +146,7 @@ def create_city_upgrade(
             max_length=64,
         ),
     ],
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_regular_user),
     db: Session = Depends(get_db),
 ):
     try:
