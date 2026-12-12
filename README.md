@@ -1,139 +1,70 @@
 # Lifestyle OS
 
-A full-stack lifestyle management application that combines personal goal tracking with a gamified virtual economy. Users create and complete goals, earn virtual coins, and spend those coins on items for a virtual city.
+Lifestyle OS is a full-stack lifestyle management application that gamifies fitness, nutrition, and habit goals. Administrators publish shared quests and manage catalog content; users complete quests to earn virtual coins, then spend those coins on store items, city buildings, and building upgrades.
 
-Developed as a three-person Computer Programming capstone project.
+Developed as a three-person Computer Programming capstone project at **Red Deer Polytechnic**.
 
-## Tech Stack
+## Technology Stack
 
 | Layer | Technologies |
 | --- | --- |
-| Frontend | React, JavaScript, Vite |
+| Frontend | React, JavaScript, Vite, CSS, pixel-art assets |
 | Backend | Python, FastAPI, Pydantic |
-| Database | PostgreSQL 17, SQLAlchemy, Psycopg 3 |
-| Migrations | Alembic |
-| Authentication | JWT, Argon2 password hashing |
-| Development | Docker, Docker Compose, Git, GitHub |
-| Testing | Pytest, FastAPI TestClient, PostgreSQL |
+| Database | PostgreSQL 17, SQLAlchemy, Psycopg |
+| Database migrations | Alembic |
+| Authentication | JWT bearer tokens, Argon2 password hashing |
+| Development | Docker Compose, Git, GitHub |
+| Testing | Pytest, FastAPI TestClient, isolated PostgreSQL test database |
 
 ## Features
 
-### Authentication
-- User registration and login with JWT access tokens.
-- Passwords securely hashed using Argon2.
-- A zero-balance virtual wallet created when an account is registered.
-- Authenticated API routes scoped to the current user.
+- **Authentication and roles:** Registration, login, protected API endpoints, and `ADMIN`/`USER` authorization. New accounts receive the `USER` role. A wallet is created during registration.
+- **Global quests:** Administrators create and activate/deactivate fitness, nutrition, and habit goals. Every user can complete each eligible quest once and receive a separate reward.
+- **Virtual wallet:** Coin balances, mock deposits, reward credits, purchase debits, and transaction history. Wallet updates use database transactions, row-level locks, and idempotency safeguards.
+- **Store:** Administrators create and update store items. Users can browse active items and purchase them with virtual coins.
+- **Virtual city:** Users purchase buildings and upgrade them through three levels. The React frontend displays a pixel-art city with building and terrain assets. Purchases and upgrades are recorded as wallet transactions.
+- **Admin panel:** React interface for managing global goals and city-building catalog details.
 
-### Goals and Rewards
-- Create fitness, nutrition, and habit goals with start and optional end dates.
-- Complete eligible goals to receive server-defined virtual coin rewards.
-- Record goal completions and wallet rewards in the same database transaction.
-- Prevent duplicate rewards for the same one-time goal.
-
-### Virtual Wallet
-- Check wallet balance and view transaction history.
-- Add simulated funds through a mock-deposit endpoint.
-- Track `DEPOSIT`, `REWARD`, and `PURCHASE` events in a transaction ledger.
-- Use idempotency keys to avoid processing repeated deposit requests twice.
-
-### Virtual Store
-- Browse virtual items and their prices.
-- Purchase items using wallet coins.
-- Record wallet deductions, purchase details, and ledger debits atomically.
-- Reject purchases with insufficient funds and prevent duplicate charges from retried requests.
-
-**All currency is simulated; no real payments are processed.** Goal completion is self-reported in the current implementation.
-
-## Application Flow
-
-1. Register or log in.
-2. Create a fitness, nutrition, or habit goal.
-3. Complete the goal and receive virtual coins.
-4. View the updated wallet balance and reward transaction.
-5. Browse the store and purchase an item.
-6. Review the purchase history and wallet ledger.
-
-The React interface and visual city-upgrade experience are being integrated with the backend.
+Coins are simulated. No real-money payments are processed. Goal completion is self-reported.
 
 ## Architecture
 
 ```text
 React + Vite frontend
         |
-        | REST / JSON + JWT
+        | HTTP / JSON + JWT
         v
-FastAPI API routes
+FastAPI routes and Pydantic schemas
         |
         v
-Services: authentication, goals, wallet, store
+Goal, wallet, store, and city services
         |
         v
 SQLAlchemy + Psycopg
         |
         v
-PostgreSQL
+PostgreSQL (Docker Compose)
 ```
 
-The backend is responsible for authentication, validating requests, setting reward amounts, calculating purchase prices, and updating balances. PostgreSQL transactions ensure that related balance, ledger, completion, and purchase records are saved together or rolled back together.
-
-**Transaction safeguards:**
-- `SELECT ... FOR UPDATE` locks wallet rows during balance changes.
-- Unique constraints and idempotency keys prevent duplicate processing.
-- `NUMERIC(12,2)` and Python `Decimal` provide fixed-precision balances.
-- Database constraints prevent negative wallet balances.
-
-### Main Database Tables
-
-`users`, `wallets`, `ledger_entries`, `goals`, `goal_completions`, `store_items`, `purchases`, `alembic_version`.
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | API health check |
-| `POST` | `/api/auth/register` | Register user and create wallet |
-| `POST` | `/api/auth/login` | Log in and receive JWT |
-| `GET` | `/api/auth/me` | Current user profile |
-| `POST` | `/api/goals` | Create goal |
-| `GET` | `/api/goals` | List user goals |
-| `POST` | `/api/goals/{goal_id}/complete` | Complete goal and award coins |
-| `GET` | `/api/wallet` | Current wallet balance |
-| `POST` | `/api/wallet/mock-deposits` | Add simulated funds |
-| `GET` | `/api/wallet/transactions` | Wallet transaction history |
-| `GET` | `/api/store/items` | List available store items |
-| `POST` | `/api/store/purchases` | Purchase item |
-| `GET` | `/api/store/purchases` | Purchase history |
-
-Protected endpoints require a bearer JWT. Deposit and purchase requests also require an `Idempotency-Key` header.
-
-Interactive API documentation is available at **http://127.0.0.1:8000/docs** while the backend is running.
+Balance changes and their ledger or ownership records are committed together. PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) serializes wallet updates; uniqueness constraints and idempotency keys protect against duplicate rewards and charges. Monetary values use Python `Decimal` and PostgreSQL `NUMERIC` types.
 
 ## Local Setup
 
-### Prerequisites
+**Prerequisites:** Python 3, Node.js/npm compatible with Vite, Docker Desktop with Compose, and Git.
 
-- Git
-- Python 3 with `venv` support
-- Docker Desktop and Docker Compose
-- Node.js and npm for the React frontend
-
-### 1. Clone the repository
+### 1. Clone and start the database
 
 ```bash
 git clone https://github.com/CalvinTyminski/CapstoneLifeStyleOS.git
 cd CapstoneLifeStyleOS
-```
-
-### 2. Start PostgreSQL
-
-From the repository root:
-
-```bash
 docker compose up -d
-docker compose ps
 ```
 
-### 3. Configure the backend
+Docker Compose starts PostgreSQL on port `5432` with the local development credentials defined in `docker-compose.yml`.
+
+### 2. Configure the backend
+
+**macOS / Linux:**
 
 ```bash
 cd backend
@@ -143,27 +74,31 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-For Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1` and copy the file using `Copy-Item .env.example .env`.
+**Windows PowerShell:**
 
-Set the required values in `backend/.env`:
-
-```dotenv
-DATABASE_URL=postgresql+psycopg://lifestyle:<LOCAL_PASSWORD>@localhost:5432/lifestyle_os
-JWT_SECRET_KEY=<RANDOM_SECRET>
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-windows.txt
+Copy-Item .env.example .env
 ```
 
-Use the PostgreSQL credentials configured in `docker-compose.yml`. Generate a JWT secret with `openssl rand -hex 32`. Never commit `.env`.
+Set `DATABASE_URL` in `backend/.env` to the local PostgreSQL credentials in `docker-compose.yml`, and set `JWT_SECRET_KEY` to a strong random secret. Never commit `.env`.
 
-### 4. Apply migrations and seed store items
+### 3. Apply migrations and seed the catalogs
 
 From `backend/`:
 
 ```bash
 alembic upgrade head
 python seed_store.py
+python seed_city.py
 ```
 
-### 5. Start the API
+### 4. Run the backend
+
+From `backend/`, with the virtual environment active:
 
 ```bash
 uvicorn app.main:app --reload
@@ -172,9 +107,9 @@ uvicorn app.main:app --reload
 - API documentation: http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/api/health
 
-### 6. Start the frontend
+### 5. Run the frontend
 
-In another terminal, from the repository root:
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend
@@ -182,36 +117,73 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite (typically **http://localhost:5173**). Frontend code may still reside on a separate development branch until integrated into `main`.
+Open the local address printed by Vite (typically http://localhost:5173).
 
-## Tests
+### Local administrator setup
 
-Backend tests use a separate PostgreSQL database named `lifestyle_os_test`.
-
-Create the database once, from the repository root:
+Newly registered accounts receive the `USER` role. For local development, register a separate administrator account, then promote only that account through PostgreSQL:
 
 ```bash
-docker compose exec db psql -U lifestyle -d postgres -c "CREATE DATABASE lifestyle_os_test;"
+docker compose exec db psql -U lifestyle -d lifestyle_os
 ```
 
-Then run tests from `backend/` with its virtual environment active:
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com' AND role = 'USER';
+```
+
+Replace the example email with the registered administrator's address. Public registration does not permit assigning `ADMIN`.
+
+## API Overview
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Public |
+| `POST` | `/api/auth/login` | Public |
+| `GET` | `/api/auth/me` | Authenticated |
+| `GET` | `/api/goals` | Authenticated |
+| `POST` | `/api/goals` | Admin |
+| `PATCH` | `/api/goals/{goal_id}/status` | Admin |
+| `POST` | `/api/goals/{goal_id}/complete` | User |
+| `GET` | `/api/wallet` | Authenticated |
+| `GET` | `/api/wallet/transactions` | Authenticated |
+| `POST` | `/api/wallet/mock-deposits` | Authenticated |
+| `GET` | `/api/store/items` | Authenticated |
+| `POST` | `/api/store/items` | Admin |
+| `PATCH` | `/api/store/items/{item_id}` | Admin |
+| `POST` | `/api/store/purchases` | User |
+| `GET` | `/api/store/purchases` | User |
+| `GET` | `/api/city/buildings` | Public |
+| `GET` | `/api/city/my-buildings` | Authenticated |
+| `POST` | `/api/city/purchases` | User |
+| `POST` | `/api/city/upgrades` | User |
+| `GET` | `/api/city/admin/buildings` | Admin |
+| `PATCH` | `/api/city/admin/buildings/{building_id}` | Admin |
+
+Protected endpoints require a JWT bearer token. Mock deposits, store purchases, city purchases, and upgrades use an `Idempotency-Key` request header.
+
+## Automated Tests
+
+Backend integration tests run against a separate PostgreSQL database (`lifestyle_os_test`). Create it once, if it does not already exist:
+
+```bash
+# From the repository root
+docker compose exec db psql -U lifestyle -d postgres -c 'CREATE DATABASE lifestyle_os_test;'
+```
+
+Run the tests from `backend/` with the virtual environment active:
 
 ```bash
 python -m pytest -v
 ```
 
-The test suite covers authentication, wallet deposits, idempotency, invalid requests, transaction rollback, concurrent deposits, store purchases, and one-time goal rewards. **Test fixtures reset data in the test database; never point them at a database containing important data.**
+**Latest reported result (December 2026): 29 passed, 0 failed, 1 dependency deprecation warning; 4.77 seconds.** The suite covers authentication, RBAC, global quest rewards, duplicate-claim prevention, wallet deposits, rollback, concurrent deposits, store purchases, and city purchase/upgrade permissions.
 
-## Development Status
+Test fixtures modify and reset data in the dedicated test database. Do not point them at the development database.
 
-**Backend implemented and locally tested:** authentication, wallet and ledger, mock deposits, store purchases, goals, wallet rewards, database migrations, and integration tests.
+## Project Status
 
-**In progress:** complete React integration, visual city upgrades, expanded lifestyle tracking and achievements, additional store/reward concurrency tests, and cloud deployment.
+The backend, React dashboard, admin interface, virtual economy, and pixel-art city are implemented. Further work includes a production deployment, additional end-to-end browser testing, and operational hardening.
 
-## Team Development
+## Repository
 
-This project is developed collaboratively using feature branches and GitHub pull requests. Changes should be tested and reviewed before merging into `main`.
-
-## License
-
-No license has been specified for this repository.
+https://github.com/CalvinTyminski/CapstoneLifeStyleOS
